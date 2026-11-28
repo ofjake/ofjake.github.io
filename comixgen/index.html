@@ -1,0 +1,3497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ComiX Gen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,400;0,700;1,700&display=swap" rel="stylesheet">
+  <style>
+    /* 
+       NEUBRUTALIST DESIGN TOKENS & BASE STYLES
+        */
+    :root {
+      --paper: #f5f1ea;
+      --paper-strong: #fbf7f1;
+      --ink: #171411;
+      --muted: #5d5852;
+      --line: #171411;
+      --yellow: #f4d35e;
+      --orange: #ff8a3d;
+      --red: #f04d5d;
+      --blue: #7ec8ff;
+      --green: #9ae6b4;
+      --purple: #cdb4ff;
+      --white: #fffdf8;
+      --shadow: 8px 8px 0 #171411;
+      --shadow-sm: 4px 4px 0 #171411;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      line-height: 1.4;
+      user-select: none;
+    }
+
+    input, textarea, select {
+      user-select: text;
+      font: inherit;
+      color: var(--ink);
+    }
+
+    button {
+      font: inherit;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .font-comic { font-family: "Comic Neue", cursive, sans-serif; }
+    .font-bang { font-family: "Bangers", cursive, sans-serif; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    /* Neubrutalist Tactile Controls */
+    .neo-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 3px solid var(--line);
+      border-radius: 0;
+      background: var(--white);
+      color: var(--ink);
+      font-weight: 900;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+
+    .neo-btn:hover:not(:disabled) {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 var(--ink);
+    }
+
+    .neo-btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .neo-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .neo-btn.yellow { background: var(--yellow); }
+    .neo-btn.orange { background: var(--orange); }
+    .neo-btn.blue { background: var(--blue); }
+    .neo-btn.green { background: var(--green); }
+    .neo-btn.purple { background: var(--purple); }
+    .neo-btn.red { background: var(--red); color: var(--white); }
+
+    .neo-input {
+      width: 100%;
+      border: 3px solid var(--line);
+      border-radius: 0;
+      background: var(--white);
+      color: var(--ink);
+      font-weight: 700;
+      outline: none;
+    }
+
+    .neo-input:focus {
+      background: #fff9db;
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .eyebrow-tag {
+      display: inline-block;
+      padding: 3px 8px;
+      background: var(--yellow);
+      border: 2px solid var(--line);
+      font-size: 0.65rem;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* 
+       APPLICATION LAYOUT & RESPONSIVE BREAKPOINTS
+        */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+    }
+
+    .topbar {
+      height: 56px;
+      background: var(--paper-strong);
+      border-bottom: 4px solid var(--line);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 30;
+      flex-shrink: 0;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .brand-sq {
+      width: 32px;
+      height: 32px;
+      border: 3px solid var(--line);
+      background: var(--orange);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.9rem;
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .brand-title {
+      font-weight: 900;
+      letter-spacing: -0.05em;
+      font-size: 1.05rem;
+      text-transform: uppercase;
+    }
+
+    .workspace-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    @media (min-width: 900px) {
+      .workspace-body {
+        flex-direction: row;
+      }
+      #leftSidebar { display: flex; }
+      #rightSidebar { display: flex; }
+      #mobileKitchenSinkDock { display: none !important; }
+    }
+
+    @media (max-width: 899px) {
+      #leftSidebar { display: none !important; }
+      #rightSidebar { display: none !important; }
+      #mobileKitchenSinkDock { display: flex; }
+    }
+
+    /* Left Sidebar: Component Library */
+    #leftSidebar {
+      width: 296px;
+      background: var(--paper-strong);
+      border-right: 4px solid var(--line);
+      flex-direction: column;
+      flex-shrink: 0;
+      z-index: 20;
+      min-height: 0;
+    }
+
+    .lib-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      border-bottom: 3px solid var(--line);
+      background: var(--paper);
+    }
+
+    .lib-tab {
+      border: 0;
+      border-right: 2px solid var(--line);
+      background: transparent;
+      padding: 8px 4px;
+      font-size: 0.65rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .lib-tab:last-child { border-right: 0; }
+    .lib-tab.active {
+      background: var(--yellow);
+      box-shadow: inset 0 -3px 0 var(--line);
+    }
+
+    .asset-grid {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      align-content: start;
+    }
+
+    .asset-card {
+      border: 3px solid var(--line);
+      border-radius: 0;
+      background: var(--white);
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 4px 4px 0 var(--ink);
+      transition: transform 0.12s ease;
+    }
+
+    .asset-card:hover {
+      transform: translate(-2px, -2px);
+      background: #fff9db;
+    }
+
+    .asset-thumb {
+      width: 100%;
+      height: 74px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 4px;
+      position: relative;
+    }
+
+    .asset-thumb img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    /* Center Canvas Workspace */
+    .center-workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+      background-color: var(--paper);
+      background-image: radial-gradient(var(--ink) 1.15px, transparent 1.15px);
+      background-size: 20px 20px;
+    }
+
+    .panel-bar {
+      height: 44px;
+      background: var(--paper-strong);
+      border-bottom: 3px solid var(--line);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .canvas-viewport {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      position: relative;
+    }
+
+    .neo-panel-shadow {
+      box-shadow: var(--shadow);
+    }
+
+    .neo-active-panel {
+      box-shadow: 0 0 0 4px var(--orange), 8px 8px 0 var(--ink);
+    }
+
+    /* Right Sidebar: Inspector */
+    #rightSidebar {
+      width: 304px;
+      background: var(--paper-strong);
+      border-left: 4px solid var(--line);
+      flex-direction: column;
+      flex-shrink: 0;
+      z-index: 20;
+      overflow-y: auto;
+      min-height: 0;
+    }
+
+    .inspector-block {
+      border-bottom: 3px solid var(--line);
+      padding: 14px;
+      background: var(--white);
+      margin: 12px;
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    /* Mobile Kitchen Sink Dock (< 900px) */
+    #mobileKitchenSinkDock {
+      flex-direction: column;
+      background: var(--paper-strong);
+      border-top: 4px solid var(--line);
+      box-shadow: 0 -6px 0 var(--ink);
+      z-index: 30;
+      flex-shrink: 0;
+    }
+
+    .mob-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      background: var(--paper);
+      border-bottom: 3px solid var(--line);
+    }
+
+    .mob-tabs {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .mob-tabs::-webkit-scrollbar { display: none; }
+
+    .mob-mod-btn {
+      flex-shrink: 0;
+      padding: 6px 10px;
+      border: 2px solid var(--line);
+      background: var(--white);
+      font-size: 0.72rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .mob-mod-btn.active {
+      background: var(--yellow);
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    #mobileModuleBody {
+      height: 29dvh;
+      min-height: 185px;
+      max-height: 260px;
+      overflow-y: auto;
+      padding: 10px 12px;
+      background: var(--paper-strong);
+    }
+
+    /* Modals & Toast */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(23, 20, 17, 0.72);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.hidden { display: none; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--paper-strong);
+      border: 4px solid var(--line);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .toast-box {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--yellow);
+      color: var(--ink);
+      border: 3px solid var(--line);
+      box-shadow: 4px 4px 0 var(--ink);
+      padding: 7px 16px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      z-index: 70;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP GLOBAL TOOLBAR -->
+    <header class="topbar">
+      <div class="brand-box">
+        <button id="toggleLeftSidebarBtn" type="button" title="Toggle Library" class="neo-btn" style="padding: 6px 9px; font-size: 0.8rem;">☰</button>
+        <div class="brand-sq">CG</div>
+        <span class="brand-title" style="display: none;">ComixGen</span>
+        <input id="projectTitleInput" type="text" value="The Midnight Clue" aria-label="Project Name"
+          class="neo-input" style="padding: 5px 9px; font-size: 0.8rem; width: 125px;" />
+      </div>
+
+      <!-- Mode Switcher, Undo/Redo, Zoom, Grid -->
+      <div style="display: flex; align-items: center; gap: 6px;">
+        <div style="display: flex; border: 3px solid var(--line); background: var(--paper); box-shadow: 3px 3px 0 var(--ink);">
+          <button id="modeSingleBtn" type="button" style="border: 0; padding: 5px 9px; font-size: 0.7rem; font-weight: 900; text-transform: uppercase; background: var(--yellow);">1-Panel</button>
+          <button id="modeFourBtn" type="button" style="border: 0; border-left: 2px solid var(--line); padding: 5px 9px; font-size: 0.7rem; font-weight: 900; text-transform: uppercase; background: transparent;">2×2 Grid</button>
+        </div>
+
+        <div style="display: flex; border: 3px solid var(--line); background: var(--white); box-shadow: 3px 3px 0 var(--ink);">
+          <button id="undoBtn" type="button" title="Undo (Ctrl+Z)" style="border: 0; background: transparent; padding: 5px 8px; font-weight: 900; font-size: 0.8rem;">↶</button>
+          <button id="redoBtn" type="button" title="Redo (Ctrl+Y)" style="border: 0; border-left: 2px solid var(--line); background: transparent; padding: 5px 8px; font-weight: 900; font-size: 0.8rem;">↷</button>
+        </div>
+
+        <div id="desktopZoomGroup" style="display: none; align-items: center; border: 3px solid var(--line); background: var(--white); box-shadow: 3px 3px 0 var(--ink);">
+          <button id="zoomOutBtn" type="button" style="border: 0; background: transparent; padding: 5px 8px; font-weight: 900;">−</button>
+          <span id="zoomLabel" class="font-mono" style="font-size: 0.72rem; font-weight: 800; padding: 0 6px;">100%</span>
+          <button id="zoomInBtn" type="button" style="border: 0; border-left: 2px solid var(--line); background: transparent; padding: 5px 8px; font-weight: 900;">+</button>
+          <button id="zoomResetBtn" type="button" style="border: 0; border-left: 2px solid var(--line); background: var(--paper); padding: 5px 7px; font-size: 0.68rem; font-weight: 900; text-transform: uppercase;">Fit</button>
+        </div>
+
+        <button id="toggleGridBtn" type="button" title="Toggle Alignment Grid" class="neo-btn" style="padding: 6px 9px; font-size: 0.75rem;">⊞</button>
+      </div>
+
+      <!-- Right Actions -->
+      <div style="display: flex; align-items: center; gap: 6px; position: relative;">
+        <button id="loadDemoBtn" type="button" class="neo-btn yellow" style="display: none; padding: 6px 10px; font-size: 0.72rem; text-transform: uppercase;">✨ Demo</button>
+
+        <div style="position: relative;">
+          <button id="projectMenuBtn" type="button" class="neo-btn blue" style="padding: 6px 10px; font-size: 0.72rem; text-transform: uppercase;">Save/Load</button>
+          <div id="projectDropdown" class="hidden" style="position: absolute; right: 0; top: 42px; width: 215px; background: var(--white); border: 3px solid var(--line); box-shadow: var(--shadow); z-index: 50; display: flex; flex-direction: column;">
+            <button id="saveLocalBtn" type="button" style="border: 0; border-bottom: 2px solid var(--line); background: var(--white); padding: 9px 12px; text-align: left; font-size: 0.75rem; font-weight: 800;">💾 Save to Browser</button>
+            <button id="loadLocalBtn" type="button" style="border: 0; border-bottom: 2px solid var(--line); background: var(--white); padding: 9px 12px; text-align: left; font-size: 0.75rem; font-weight: 800;">📂 Restore Saved Project</button>
+            <button id="loadDemoMenuBtn" type="button" style="border: 0; border-bottom: 2px solid var(--line); background: #fff9db; padding: 9px 12px; text-align: left; font-size: 0.75rem; font-weight: 900;">✨ Load 4-Panel Demo</button>
+            <button id="exportJsonBtn" type="button" style="border: 0; border-bottom: 2px solid var(--line); background: var(--white); padding: 9px 12px; text-align: left; font-size: 0.75rem; font-weight: 800;">⬇️ Export Project (.JSON)</button>
+            <label style="border-bottom: 2px solid var(--line); background: var(--white); padding: 9px 12px; text-align: left; font-size: 0.75rem; font-weight: 800; cursor: pointer;">
+              ⬆️ Import Project (.JSON)
+              <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+            <button id="newProjectBtn" type="button" style="border: 0; background: #ffe5e8; color: #991b1b; padding: 9px 12px; text-align: left; font-size: 0.75rem; font-weight: 900;">🗑️ Reset Blank Comic</button>
+          </div>
+        </div>
+
+        <button id="openExportModalBtn" type="button" class="neo-btn orange" style="padding: 6px 11px; font-size: 0.72rem; text-transform: uppercase;">Export</button>
+        <button id="toggleRightSidebarBtn" type="button" title="Toggle Inspector" class="neo-btn" style="padding: 6px 9px; font-size: 0.8rem;">⚙</button>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="workspace-body">
+      <!-- DESKTOP LEFT SIDEBAR: COMPONENT LIBRARY -->
+      <aside id="leftSidebar">
+        <div style="padding: 10px; border-bottom: 3px solid var(--line); background: var(--paper);">
+          <input id="assetSearchInput" type="text" placeholder="Search scenes, poses, bubbles, SFX..."
+            class="neo-input" style="padding: 7px 10px; font-size: 0.78rem;" />
+        </div>
+
+        <div class="lib-tabs">
+          <button type="button" data-cat="scenes" class="lib-tab active"><span>🏙️</span><span>Scenes</span></button>
+          <button type="button" data-cat="characters" class="lib-tab"><span>🕵️</span><span>Chars</span></button>
+          <button type="button" data-cat="balloons" class="lib-tab"><span>💬</span><span>Speech</span></button>
+          <button type="button" data-cat="effects" class="lib-tab"><span>💥</span><span>SFX</span></button>
+          <button type="button" data-cat="uploads" class="lib-tab"><span>📁</span><span>Uploads</span></button>
+        </div>
+
+        <div style="padding: 8px 12px; border-bottom: 2px solid var(--line); display: flex; align-items: center; justify-content: space-between; background: var(--white);">
+          <span id="libraryCategoryTitle" style="font-size: 0.72rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em;">Background Scenes</span>
+          <label class="neo-btn green" style="padding: 4px 8px; font-size: 0.68rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">
+            + Upload
+            <input id="assetUploadInput" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" />
+          </label>
+        </div>
+
+        <div id="characterFilterBar" class="hidden" style="padding: 8px 10px; border-bottom: 2px solid var(--line); display: flex; gap: 5px; flex-wrap: wrap; background: var(--paper);">
+          <button type="button" data-char-filter="all" class="char-filter-btn neo-btn yellow" style="padding: 3px 7px; font-size: 0.66rem; box-shadow: 2px 2px 0 var(--ink);">All</button>
+          <button type="button" data-char-filter="Detective" class="char-filter-btn neo-btn" style="padding: 3px 7px; font-size: 0.66rem; box-shadow: 2px 2px 0 var(--ink);">Detective</button>
+          <button type="button" data-char-filter="Heroine" class="char-filter-btn neo-btn" style="padding: 3px 7px; font-size: 0.66rem; box-shadow: 2px 2px 0 var(--ink);">Heroine</button>
+          <button type="button" data-char-filter="Robot" class="char-filter-btn neo-btn" style="padding: 3px 7px; font-size: 0.66rem; box-shadow: 2px 2px 0 var(--ink);">Robot</button>
+        </div>
+
+        <div id="assetGridContainer" class="asset-grid"></div>
+
+        <div style="padding: 8px 12px; border-top: 3px solid var(--line); background: var(--paper); display: flex; justify-content: space-between; align-items: center; font-size: 0.68rem; font-weight: 800; text-transform: uppercase;">
+          <span>Click or drag to canvas</span>
+          <span id="assetCountBadge" class="eyebrow-tag" style="background: var(--blue);">0</span>
+        </div>
+      </aside>
+
+      <!-- CENTER COMIC EDITOR -->
+      <main class="center-workspace">
+        <div class="panel-bar">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span style="font-size: 0.68rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em;">Panels:</span>
+            <div id="panelSwitcherPills" style="display: flex; align-items: center; gap: 5px;"></div>
+            <button id="barQuickCloneNextBtn" type="button" title="Clone Active Panel to Next Panel" class="neo-btn green" style="padding: 3px 8px; font-size: 0.66rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">📋 Clone → Next</button>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div id="mobileZoomGroup" style="display: flex; align-items: center; border: 2px solid var(--line); background: var(--white);">
+              <button id="mobileZoomOutBtn" type="button" style="border: 0; background: transparent; padding: 2px 7px; font-weight: 900;">−</button>
+              <span id="mobileZoomLabel" class="font-mono" style="font-size: 0.68rem; font-weight: 800; padding: 0 4px;">100%</span>
+              <button id="mobileZoomInBtn" type="button" style="border: 0; border-left: 2px solid var(--line); background: transparent; padding: 2px 7px; font-weight: 900;">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="canvasViewport" class="canvas-viewport">
+          <div id="panelsStage"></div>
+        </div>
+
+        <!-- Inline Text Edit Modal -->
+        <div id="inlineTextEditorModal" class="modal-backdrop hidden">
+          <div class="modal-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--line); padding-bottom: 8px; margin-bottom: 12px;">
+              <span class="eyebrow-tag" style="background: var(--yellow);">Edit Balloon Text</span>
+              <button id="closeInlineTextBtn" type="button" class="neo-btn" style="padding: 2px 8px; font-size: 0.75rem; box-shadow: 2px 2px 0 var(--ink);">✕</button>
+            </div>
+            <textarea id="inlineTextarea" rows="3" class="neo-input font-comic" style="padding: 10px; font-size: 0.95rem; resize: none;"></textarea>
+            <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px;">
+              <button id="cancelInlineTextBtn" type="button" class="neo-btn" style="padding: 7px 14px; font-size: 0.75rem; text-transform: uppercase;">Cancel</button>
+              <button id="saveInlineTextBtn" type="button" class="neo-btn yellow" style="padding: 7px 16px; font-size: 0.75rem; text-transform: uppercase;">Apply Text</button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- DESKTOP RIGHT SIDEBAR: CONTEXT PROPERTIES -->
+      <aside id="rightSidebar">
+        <!-- PANEL SETTINGS -->
+        <div id="panelPropertiesView">
+          <div class="inspector-block" style="background: var(--yellow);">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <div style="font-size: 0.65rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em;">Panel Settings</div>
+                <div id="activePanelSubtitle" style="font-size: 1.05rem; font-weight: 900; letter-spacing: -0.04em;">Editing Panel 1</div>
+              </div>
+              <span id="panelDimBadge" class="font-mono" style="background: var(--white); border: 2px solid var(--line); padding: 3px 7px; font-size: 0.72rem; font-weight: 900;">480×480</span>
+            </div>
+          </div>
+
+          <div class="inspector-block">
+            <div style="font-size: 0.68rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;">Aspect Ratio Presets</div>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px;">
+              <button type="button" data-ratio="1:1" class="ratio-btn neo-btn yellow" style="padding: 6px 4px; font-size: 0.7rem; box-shadow: 2px 2px 0 var(--ink);">1:1</button>
+              <button type="button" data-ratio="4:3" class="ratio-btn neo-btn" style="padding: 6px 4px; font-size: 0.7rem; box-shadow: 2px 2px 0 var(--ink);">4:3</button>
+              <button type="button" data-ratio="16:9" class="ratio-btn neo-btn" style="padding: 6px 4px; font-size: 0.7rem; box-shadow: 2px 2px 0 var(--ink);">16:9</button>
+              <button type="button" data-ratio="3:4" class="ratio-btn neo-btn" style="padding: 6px 4px; font-size: 0.7rem; box-shadow: 2px 2px 0 var(--ink);">3:4</button>
+              <button type="button" data-ratio="9:16" class="ratio-btn neo-btn" style="padding: 6px 4px; font-size: 0.7rem; box-shadow: 2px 2px 0 var(--ink);">9:16</button>
+              <button type="button" data-ratio="custom" class="ratio-btn neo-btn" style="padding: 6px 4px; font-size: 0.7rem; box-shadow: 2px 2px 0 var(--ink);">Custom</button>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+              <div>
+                <label style="display: block; font-size: 0.65rem; font-weight: 900; text-transform: uppercase; margin-bottom: 3px;">Width (px)</label>
+                <input id="panelWidthInput" type="number" min="240" max="1200" step="10" value="480" class="neo-input" style="padding: 6px 8px; font-size: 0.78rem;" />
+              </div>
+              <div>
+                <label style="display: block; font-size: 0.65rem; font-weight: 900; text-transform: uppercase; margin-bottom: 3px;">Height (px)</label>
+                <input id="panelHeightInput" type="number" min="240" max="1200" step="10" value="480" class="neo-input" style="padding: 6px 8px; font-size: 0.78rem;" />
+              </div>
+            </div>
+            <button id="applyAllPanelsDimBtn" type="button" class="neo-btn blue" style="width: 100%; padding: 7px 10px; font-size: 0.7rem; text-transform: uppercase; box-shadow: 3px 3px 0 var(--ink);">Apply Size to All 4 Panels</button>
+          </div>
+
+          <div class="inspector-block" style="display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <label style="font-size: 0.7rem; font-weight: 900; text-transform: uppercase;">Panel Base Color</label>
+              <input id="panelBgColorInput" type="color" value="#ffffff" style="width: 38px; height: 28px; border: 2px solid var(--line); padding: 0; background: none; cursor: pointer;" />
+            </div>
+
+            <div id="activeSceneControls" class="hidden" style="background: var(--paper); border: 2px solid var(--line); padding: 8px; display: flex; justify-content: space-between; align-items: center;">
+              <span id="activeSceneLabel" style="font-size: 0.72rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 155px;">Scene Active</span>
+              <button id="removePanelSceneBtn" type="button" class="neo-btn red" style="padding: 3px 7px; font-size: 0.65rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">Remove</button>
+            </div>
+
+            <div>
+              <div style="display: flex; justify-content: space-between; font-size: 0.7rem; font-weight: 800; margin-bottom: 3px;">
+                <span style="text-transform: uppercase;">Frame Border</span>
+                <span id="panelBorderWidthVal" class="font-mono">4px</span>
+              </div>
+              <input id="panelBorderWidthInput" type="range" min="0" max="16" value="4" style="width: 100%; accent-color: var(--ink);" />
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <label style="font-size: 0.7rem; font-weight: 900; text-transform: uppercase;">Border Color</label>
+              <input id="panelBorderColorInput" type="color" value="#171411" style="width: 38px; height: 28px; border: 2px solid var(--line); padding: 0; background: none; cursor: pointer;" />
+            </div>
+
+            <div>
+              <div style="display: flex; justify-content: space-between; font-size: 0.7rem; font-weight: 800; margin-bottom: 3px;">
+                <span style="text-transform: uppercase;">2×2 Strip Gutter</span>
+                <span id="stripGutterVal" class="font-mono">16px</span>
+              </div>
+              <input id="stripGutterInput" type="range" min="0" max="40" value="16" style="width: 100%; accent-color: var(--ink);" />
+            </div>
+          </div>
+
+          <div class="inspector-block" style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="font-size: 0.68rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em;">Duplicate Scene &amp; Panel</div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+              <div>
+                <label style="display: block; font-size: 0.62rem; font-weight: 900; text-transform: uppercase; margin-bottom: 2px;">From Source</label>
+                <select id="dupSourcePanelSelect" class="neo-input" style="padding: 5px 6px; font-size: 0.72rem;">
+                  <option value="0">Panel 1</option>
+                  <option value="1">Panel 2</option>
+                  <option value="2">Panel 3</option>
+                  <option value="3">Panel 4</option>
+                </select>
+              </div>
+              <div>
+                <label style="display: block; font-size: 0.62rem; font-weight: 900; text-transform: uppercase; margin-bottom: 2px;">To Target</label>
+                <select id="dupTargetPanelSelect" class="neo-input" style="padding: 5px 6px; font-size: 0.72rem;">
+                  <option value="1">Panel 2</option>
+                  <option value="2">Panel 3</option>
+                  <option value="3">Panel 4</option>
+                  <option value="0">Panel 1</option>
+                  <option value="all">All Other Panels</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+              <label style="font-size: 0.62rem; font-weight: 900; text-transform: uppercase;">What to Copy</label>
+              <select id="dupTransferModeSelect" class="neo-input" style="width: 62%; padding: 4px 6px; font-size: 0.7rem;">
+                <option value="entire">Entire Panel (Scene + Items)</option>
+                <option value="scene">Background Scene Only</option>
+                <option value="components-replace">Components Only (Replace)</option>
+                <option value="components-merge">Components Only (Merge/Add)</option>
+              </select>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1.35fr 0.65fr; gap: 6px;">
+              <button id="executePanelTransferBtn" type="button" class="neo-btn yellow" style="padding: 7px 8px; font-size: 0.7rem; text-transform: uppercase; box-shadow: 3px 3px 0 var(--ink);">⚡ Apply Copy</button>
+              <button id="swapPanelsBtn" type="button" title="Swap Source & Target Panels" class="neo-btn blue" style="padding: 7px 6px; font-size: 0.7rem; text-transform: uppercase; box-shadow: 3px 3px 0 var(--ink);">⇄ Swap</button>
+            </div>
+
+            <button id="duplicatePanelContentBtn" type="button" class="neo-btn green" style="width: 100%; padding: 7px 10px; font-size: 0.7rem; text-transform: uppercase; box-shadow: 3px 3px 0 var(--ink);">📋 Clone Active to Next Panel</button>
+            <button id="clearPanelBtn" type="button" class="neo-btn red" style="width: 100%; padding: 7px 10px; font-size: 0.7rem; text-transform: uppercase; box-shadow: 3px 3px 0 var(--ink);">🧹 Clear Active Panel</button>
+          </div>
+        </div>
+
+        <!-- SELECTED COMPONENT INSPECTOR -->
+        <div id="componentPropertiesView" class="hidden">
+          <div class="inspector-block" style="background: var(--purple);">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <div id="selectedCompTypeLabel" style="font-size: 0.65rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em;">Component</div>
+                <div id="selectedCompNameLabel" style="font-size: 0.95rem; font-weight: 900; max-width: 175px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Element</div>
+              </div>
+              <button id="deselectCompBtn" type="button" class="neo-btn" style="padding: 4px 9px; font-size: 0.7rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">Done</button>
+            </div>
+          </div>
+
+          <div class="inspector-block">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="font-size: 0.68rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em;">Position &amp; Scale</span>
+              <button id="toggleAspectLockBtn" type="button" title="Toggle Equal Ratio Scaling (Lock W:H)" class="neo-btn yellow" style="padding: 3px 8px; font-size: 0.64rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">🔒 Lock W:H</button>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+              <div>
+                <label style="display: block; font-size: 0.65rem; font-weight: 900; text-transform: uppercase; margin-bottom: 2px;">X Pos</label>
+                <input id="compXInput" type="number" class="neo-input" style="padding: 5px 7px; font-size: 0.76rem;" />
+              </div>
+              <div>
+                <label style="display: block; font-size: 0.65rem; font-weight: 900; text-transform: uppercase; margin-bottom: 2px;">Y Pos</label>
+                <input id="compYInput" type="number" class="neo-input" style="padding: 5px 7px; font-size: 0.76rem;" />
+              </div>
+              <div>
+                <label style="display: block; font-size: 0.65rem; font-weight: 900; text-transform: uppercase; margin-bottom: 2px;">Width</label>
+                <input id="compWInput" type="number" min="20" class="neo-input" style="padding: 5px 7px; font-size: 0.76rem;" />
+              </div>
+              <div>
+                <label style="display: block; font-size: 0.65rem; font-weight: 900; text-transform: uppercase; margin-bottom: 2px;">Height</label>
+                <input id="compHInput" type="number" min="20" class="neo-input" style="padding: 5px 7px; font-size: 0.76rem;" />
+              </div>
+            </div>
+
+            <div style="margin-bottom: 8px;">
+              <div style="display: flex; justify-content: space-between; font-size: 0.7rem; font-weight: 800;">
+                <span style="text-transform: uppercase;">Rotation</span>
+                <span id="compRotVal" class="font-mono">0°</span>
+              </div>
+              <input id="compRotInput" type="range" min="-180" max="180" value="0" style="width: 100%; accent-color: var(--ink);" />
+            </div>
+
+            <div>
+              <div style="display: flex; justify-content: space-between; font-size: 0.7rem; font-weight: 800;">
+                <span style="text-transform: uppercase;">Opacity</span>
+                <span id="compOpacityVal" class="font-mono">100%</span>
+              </div>
+              <input id="compOpacityInput" type="range" min="10" max="100" value="100" style="width: 100%; accent-color: var(--ink);" />
+            </div>
+          </div>
+
+          <div class="inspector-block">
+            <div style="font-size: 0.68rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 7px;">Layers &amp; Transform</div>
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 7px;">
+              <button id="layerFrontBtn" type="button" class="neo-btn" style="padding: 5px 2px; font-size: 0.65rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">Front</button>
+              <button id="layerForwardBtn" type="button" class="neo-btn" style="padding: 5px 2px; font-size: 0.65rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">+1</button>
+              <button id="layerBackwardBtn" type="button" class="neo-btn" style="padding: 5px 2px; font-size: 0.65rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">−1</button>
+              <button id="layerBackBtn" type="button" class="neo-btn" style="padding: 5px 2px; font-size: 0.65rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">Back</button>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+              <button id="flipHorizBtn" type="button" class="neo-btn blue" style="padding: 6px; font-size: 0.7rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">↔️ Flip H</button>
+              <button id="duplicateCompBtn" type="button" class="neo-btn green" style="padding: 6px; font-size: 0.7rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">📑 Duplicate</button>
+            </div>
+          </div>
+
+          <!-- Balloon & Text Controls -->
+          <div id="balloonTextControls" class="hidden inspector-block" style="display: flex; flex-direction: column; gap: 9px; background: #fff9db;">
+            <div style="font-size: 0.68rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em;">Dialogue &amp; Balloon Style</div>
+            <textarea id="compTextInput" rows="3" class="neo-input font-comic" style="padding: 8px; font-size: 0.82rem; resize: none;"></textarea>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+              <div>
+                <label style="display: block; font-size: 0.64rem; font-weight: 900; text-transform: uppercase; margin-bottom: 2px;">Font</label>
+                <select id="compFontFamilySelect" class="neo-input" style="padding: 5px 6px; font-size: 0.74rem;">
+                  <option value="Comic Neue">Comic Neue</option>
+                  <option value="Bangers">Bangers (SFX)</option>
+                  <option value="Inter">Clean Sans</option>
+                </select>
+              </div>
+              <div>
+                <label style="display: block; font-size: 0.64rem; font-weight: 900; text-transform: uppercase; margin-bottom: 2px;">Size (px)</label>
+                <input id="compFontSizeInput" type="number" min="10" max="72" value="18" class="neo-input" style="padding: 5px 6px; font-size: 0.74rem;" />
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+              <div>
+                <label style="display: block; font-size: 0.64rem; font-weight: 900; text-transform: uppercase; margin-bottom: 2px;">Align</label>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); border: 2px solid var(--line); background: var(--white);">
+                  <button type="button" data-align="left" class="align-btn" style="border: 0; padding: 4px; font-weight: 900; font-size: 0.7rem;">L</button>
+                  <button type="button" data-align="center" class="align-btn" style="border: 0; border-left: 2px solid var(--line); padding: 4px; font-weight: 900; font-size: 0.7rem; background: var(--yellow);">C</button>
+                  <button type="button" data-align="right" class="align-btn" style="border: 0; border-left: 2px solid var(--line); padding: 4px; font-weight: 900; font-size: 0.7rem;">R</button>
+                </div>
+              </div>
+              <div>
+                <label style="display: block; font-size: 0.64rem; font-weight: 900; text-transform: uppercase; margin-bottom: 2px;">Tail Pointer</label>
+                <select id="compTailDirSelect" class="neo-input" style="padding: 5px 6px; font-size: 0.74rem;">
+                  <option value="bottom-left">Bottom Left</option>
+                  <option value="bottom-right">Bottom Right</option>
+                  <option value="top-left">Top Left</option>
+                  <option value="top-right">Top Right</option>
+                  <option value="none">No Tail</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center;">
+              <div style="border: 2px solid var(--line); background: var(--white); padding: 4px;">
+                <div style="font-size: 0.6rem; font-weight: 900; text-transform: uppercase;">Text</div>
+                <input id="compTextColorInput" type="color" value="#171411" style="width: 28px; height: 22px; border: 0; background: none; cursor: pointer;" />
+              </div>
+              <div style="border: 2px solid var(--line); background: var(--white); padding: 4px;">
+                <div style="font-size: 0.6rem; font-weight: 900; text-transform: uppercase;">Fill</div>
+                <input id="compFillColorInput" type="color" value="#ffffff" style="width: 28px; height: 22px; border: 0; background: none; cursor: pointer;" />
+              </div>
+              <div style="border: 2px solid var(--line); background: var(--white); padding: 4px;">
+                <div style="font-size: 0.6rem; font-weight: 900; text-transform: uppercase;">Stroke</div>
+                <input id="compStrokeColorInput" type="color" value="#171411" style="width: 28px; height: 22px; border: 0; background: none; cursor: pointer;" />
+              </div>
+            </div>
+          </div>
+
+          <div class="inspector-block">
+            <button id="deleteCompBtn" type="button" class="neo-btn red" style="width: 100%; padding: 8px 10px; font-size: 0.72rem; text-transform: uppercase; box-shadow: 3px 3px 0 var(--ink);">🗑️ Delete Element (Del)</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- MOBILE KITCHEN SINK DOCK (< 900px) -->
+      <section id="mobileKitchenSinkDock">
+        <div class="mob-strip">
+          <div id="mobileModuleStrip" class="mob-tabs">
+            <button type="button" data-mod="scenes" class="mob-mod-btn active"><span>🏙️</span><span>Scenes</span></button>
+            <button type="button" data-mod="characters" class="mob-mod-btn"><span>🕵️</span><span>Chars</span></button>
+            <button type="button" data-mod="balloons" class="mob-mod-btn"><span>💬</span><span>Balloons</span></button>
+            <button type="button" data-mod="effects" class="mob-mod-btn"><span>💥</span><span>SFX</span></button>
+            <button type="button" data-mod="upload" class="mob-mod-btn"><span>📁</span><span>Upload</span></button>
+            <button type="button" data-mod="textStyle" class="mob-mod-btn"><span>✍️</span><span>Text/Style</span></button>
+            <button type="button" data-mod="transform" class="mob-mod-btn"><span>📐</span><span>Transform</span></button>
+            <button type="button" data-mod="panelGrid" class="mob-mod-btn"><span>🖼️</span><span>Panel</span></button>
+            <button type="button" data-mod="projectExport" class="mob-mod-btn"><span>💾</span><span>Save/Exp</span></button>
+          </div>
+
+          <button id="mobileDockCollapseBtn" type="button" title="Collapse/Expand Settings" class="neo-btn" style="padding: 5px 9px; font-size: 0.75rem; box-shadow: 2px 2px 0 var(--ink);">
+            <span id="mobileDockChevron" style="display: inline-block; transition: transform 0.2s ease;">▾</span>
+          </button>
+        </div>
+
+        <div id="mobileModuleBody"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- EXPORT MODAL -->
+  <div id="exportModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--line); padding-bottom: 10px; margin-bottom: 14px;">
+        <span class="eyebrow-tag" style="background: var(--orange);">Export Comic Artwork</span>
+        <button id="closeExportModalBtn" type="button" class="neo-btn" style="padding: 3px 9px; font-size: 0.8rem; box-shadow: 2px 2px 0 var(--ink);">✕</button>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 12px; font-size: 0.8rem;">
+        <div>
+          <div style="font-size: 0.68rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px;">Export Scope</div>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
+            <label data-scope-card class="export-scope-card" style="border: 3px solid var(--line); background: var(--yellow); padding: 8px; cursor: pointer; display: flex; gap: 6px; align-items: flex-start;">
+              <input type="radio" name="exportScope" value="strip" checked style="margin-top: 2px; accent-color: var(--ink);" />
+              <div>
+                <div style="font-weight: 900; font-size: 0.76rem;">4-Panel Strip</div>
+                <div style="font-size: 0.65rem; font-weight: 700;">Single 2×2 grid</div>
+              </div>
+            </label>
+            <label data-scope-card class="export-scope-card" style="border: 3px solid var(--line); background: var(--white); padding: 8px; cursor: pointer; display: flex; gap: 6px; align-items: flex-start;">
+              <input type="radio" name="exportScope" value="single" style="margin-top: 2px; accent-color: var(--ink);" />
+              <div>
+                <div style="font-weight: 900; font-size: 0.76rem;">Active Panel</div>
+                <div id="exportSinglePanelHint" style="font-size: 0.65rem; font-weight: 700;">Panel 1</div>
+              </div>
+            </label>
+            <label data-scope-card class="export-scope-card" style="border: 3px solid var(--line); background: var(--white); padding: 8px; cursor: pointer; display: flex; gap: 6px; align-items: flex-start;">
+              <input type="radio" name="exportScope" value="four-separate" style="margin-top: 2px; accent-color: var(--ink);" />
+              <div>
+                <div style="font-weight: 900; font-size: 0.76rem;">All 4 Panels</div>
+                <div style="font-size: 0.65rem; font-weight: 700;">4 separate files</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div>
+            <label style="display: block; font-size: 0.68rem; font-weight: 900; text-transform: uppercase; margin-bottom: 4px;">Format</label>
+            <select id="exportFormatSelect" class="neo-input" style="padding: 7px 8px; font-size: 0.78rem;">
+              <option value="image/png">PNG (Lossless)</option>
+              <option value="image/jpeg">JPEG (Compact)</option>
+              <option value="image/webp">WebP (Modern)</option>
+            </select>
+          </div>
+          <div>
+            <label style="display: block; font-size: 0.68rem; font-weight: 900; text-transform: uppercase; margin-bottom: 4px;">Resolution</label>
+            <select id="exportScaleSelect" class="neo-input" style="padding: 7px 8px; font-size: 0.78rem;">
+              <option value="1">1× Standard</option>
+              <option value="2" selected>2× High-Res</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 8px; border-top: 3px solid var(--line); padding-top: 12px; margin-top: 14px;">
+        <button id="cancelExportBtn" type="button" class="neo-btn" style="padding: 8px 14px; font-size: 0.75rem; text-transform: uppercase;">Cancel</button>
+        <button id="confirmExportBtn" type="button" class="neo-btn orange" style="padding: 8px 16px; font-size: 0.75rem; text-transform: uppercase;">Download Image</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toastBanner" class="toast-box" style="opacity: 0;">
+    <span id="toastMessage">Saved</span>
+  </div>
+
+  <script>
+    /**
+     *  STUDIO — NEUBRUTALIST COMIC CREATION GENERATOR
+     * Self-contained single-file comic editor with Single & 2x2 Grid modes,
+     * panel/scene duplication & swapping, free independent W/H scaling,
+     * vector comic asset libraries, undo/redo, JSON save/load, and image export.
+     */
+    function svgToDataUrl(svgString) {
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svgString.trim());
+    }
+
+    // 
+    // PROCEDURAL VECTOR ASSET LIBRARIES
+    // 
+    const SCENE_ASSETS = [
+      {
+        id: 'scene-city-night',
+        name: 'City Street at Night',
+        category: 'City streets',
+        tags: ['city', 'night', 'noir', 'street', 'buildings', 'moon'],
+        src: svgToDataUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+            <defs>
+              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#090d1f"/>
+                <stop offset="65%" stop-color="#1e2952"/>
+                <stop offset="100%" stop-color="#3b4d82"/>
+              </linearGradient>
+            </defs>
+            <rect width="600" height="600" fill="url(#sky)"/>
+            <circle cx="470" cy="110" r="46" fill="#fef08a" opacity="0.9"/>
+            <circle cx="485" cy="98" r="40" fill="#131b3a"/>
+            <rect x="20" y="210" width="90" height="270" fill="#131933"/>
+            <rect x="125" y="160" width="110" height="320" fill="#0f152b"/>
+            <rect x="260" y="190" width="95" height="290" fill="#161f3d"/>
+            <rect x="380" y="140" width="105" height="340" fill="#0d1226"/>
+            <rect x="495" y="200" width="95" height="280" fill="#151d38"/>
+            <g fill="#fde047" opacity="0.8">
+              <rect x="145" y="185" width="14" height="20"/><rect x="175" y="185" width="14" height="20"/>
+              <rect x="145" y="225" width="14" height="20"/><rect x="205" y="225" width="14" height="20"/>
+              <rect x="400" y="170" width="16" height="22"/><rect x="435" y="210" width="16" height="22"/>
+              <rect x="400" y="250" width="16" height="22"/><rect x="45" y="240" width="14" height="18"/>
+            </g>
+            <rect x="0" y="455" width="600" height="145" fill="#1e222d"/>
+            <rect x="0" y="445" width="600" height="18" fill="#475569"/>
+            <line x1="0" y1="525" x2="600" y2="525" stroke="#facc15" stroke-width="6" stroke-dasharray="36 28"/>
+            <rect x="92" y="260" width="8" height="190" fill="#090b10"/>
+            <polygon points="75,260 117,260 108,242 84,242" fill="#fef08a"/>
+            <polygon points="82,260 110,260 165,455 25,455" fill="#fef08a" opacity="0.14"/>
+          </svg>
+        `)
+      },
+      {
+        id: 'scene-detective-office',
+        name: 'Noir Detective Office',
+        category: 'Interior rooms',
+        tags: ['office', 'interior', 'noir', 'desk', 'blinds', 'window'],
+        src: svgToDataUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+            <rect width="600" height="600" fill="#29211d"/>
+            <rect x="0" y="0" width="600" height="430" fill="#3a2e28"/>
+            <rect x="70" y="70" width="220" height="250" fill="#1e293b" stroke="#18120f" stroke-width="10"/>
+            <g stroke="#64748b" stroke-width="6">
+              <line x1="75" y1="95" x2="285" y2="95"/><line x1="75" y1="120" x2="285" y2="120"/>
+              <line x1="75" y1="145" x2="285" y2="145"/><line x1="75" y1="170" x2="285" y2="170"/>
+              <line x1="75" y1="195" x2="285" y2="195"/><line x1="75" y1="220" x2="285" y2="220"/>
+              <line x1="75" y1="245" x2="285" y2="245"/><line x1="75" y1="270" x2="285" y2="270"/>
+              <line x1="75" y1="295" x2="285" y2="295"/>
+            </g>
+            <rect x="340" y="90" width="200" height="150" fill="#78350f" stroke="#451a03" stroke-width="8"/>
+            <rect x="360" y="110" width="45" height="55" fill="#fef3c7"/>
+            <rect x="425" y="125" width="50" height="45" fill="#e2e8f0"/>
+            <rect x="475" y="175" width="45" height="45" fill="#fef3c7"/>
+            <line x1="382" y1="135" x2="450" y2="145" stroke="#dc2626" stroke-width="2.5"/>
+            <line x1="450" y1="145" x2="495" y2="195" stroke="#dc2626" stroke-width="2.5"/>
+            <rect x="0" y="425" width="600" height="175" fill="#452715"/>
+            <rect x="110" y="385" width="380" height="24" rx="4" fill="#713f12" stroke="#271305" stroke-width="4"/>
+            <rect x="135" y="409" width="330" height="155" fill="#5c310d" stroke="#271305" stroke-width="4"/>
+            <path d="M410 385 L425 335 L455 335" fill="none" stroke="#d97706" stroke-width="6"/>
+            <ellipse cx="455" cy="338" rx="24" ry="10" fill="#15803d"/>
+            <polygon points="435,342 475,342 495,385 415,385" fill="#fef08a" opacity="0.28"/>
+          </svg>
+        `)
+      },
+      {
+        id: 'scene-scifi-bridge',
+        name: 'Spaceship Command Bridge',
+        category: 'Science fiction environments',
+        tags: ['scifi', 'space', 'ship', 'stars', 'futuristic', 'console'],
+        src: svgToDataUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+            <rect width="600" height="600" fill="#090d16"/>
+            <polygon points="50,55 550,55 515,330 85,330" fill="#030712" stroke="#334155" stroke-width="10"/>
+            <circle cx="410" cy="175" r="68" fill="#4f46e5" opacity="0.85"/>
+            <ellipse cx="410" cy="175" rx="115" ry="20" fill="none" stroke="#a5b4fc" stroke-width="7" transform="rotate(-18 410 175)"/>
+            <g fill="#ffffff">
+              <circle cx="130" cy="110" r="2.5"/><circle cx="210" cy="150" r="2"/><circle cx="280" cy="95" r="3"/>
+              <circle cx="170" cy="240" r="2"/><circle cx="320" cy="255" r="2.5"/><circle cx="490" cy="105" r="2"/>
+            </g>
+            <polygon points="0,0 70,0 85,350 0,430" fill="#1e293b"/>
+            <polygon points="600,0 530,0 515,350 600,430" fill="#1e293b"/>
+            <polygon points="0,420 600,420 600,600 0,600" fill="#1e293b" stroke="#475569" stroke-width="4"/>
+            <polygon points="75,420 525,420 565,530 35,530" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+            <rect x="115" y="445" width="110" height="55" rx="6" fill="#0284c7" opacity="0.45" stroke="#38bdf8" stroke-width="2"/>
+            <rect x="245" y="445" width="110" height="55" rx="6" fill="#059669" opacity="0.45" stroke="#34d399" stroke-width="2"/>
+            <rect x="375" y="445" width="110" height="55" rx="6" fill="#d97706" opacity="0.45" stroke="#fbbf24" stroke-width="2"/>
+          </svg>
+        `)
+      },
+      {
+        id: 'scene-sunny-park',
+        name: 'Sunny City Park',
+        category: 'Nature',
+        tags: ['park', 'day', 'trees', 'nature', 'sunny', 'outdoor'],
+        src: svgToDataUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+            <defs>
+              <linearGradient id="daysky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#bae6fd"/>
+              </linearGradient>
+            </defs>
+            <rect width="600" height="600" fill="url(#daysky)"/>
+            <g fill="#ffffff" opacity="0.9">
+              <circle cx="130" cy="110" r="32"/><circle cx="165" cy="105" r="38"/><circle cx="200" cy="112" r="28"/>
+              <circle cx="420" cy="85" r="26"/><circle cx="450" cy="82" r="32"/><circle cx="480" cy="88" r="24"/>
+            </g>
+            <ellipse cx="180" cy="410" rx="260" ry="90" fill="#4ade80"/>
+            <ellipse cx="460" cy="420" rx="240" ry="85" fill="#22c55e"/>
+            <rect x="0" y="405" width="600" height="195" fill="#16a34a"/>
+            <polygon points="220,405 380,405 490,600 110,600" fill="#e7e5e4"/>
+            <rect x="85" y="275" width="24" height="145" fill="#78350f"/>
+            <circle cx="97" cy="245" r="68" fill="#15803d"/>
+            <circle cx="70" cy="260" r="48" fill="#166534"/>
+            <rect x="485" y="290" width="22" height="130" fill="#78350f"/>
+            <circle cx="496" cy="260" r="62" fill="#15803d"/>
+          </svg>
+        `)
+      },
+      {
+        id: 'scene-mountain-vista',
+        name: 'Mountain Adventure Peak',
+        category: 'Landscapes',
+        tags: ['mountain', 'landscape', 'sunset', 'adventure', 'cliff'],
+        src: svgToDataUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+            <defs>
+              <linearGradient id="sunset" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f97316"/>
+                <stop offset="55%" stop-color="#fbbf24"/>
+                <stop offset="100%" stop-color="#fef3c7"/>
+              </linearGradient>
+            </defs>
+            <rect width="600" height="600" fill="url(#sunset)"/>
+            <circle cx="300" cy="255" r="75" fill="#fffbeb" opacity="0.85"/>
+            <polygon points="0,460 175,180 355,460" fill="#475569"/>
+            <polygon points="175,180 132,250 175,235 215,255" fill="#f8fafc"/>
+            <polygon points="230,460 435,145 600,460" fill="#334155"/>
+            <polygon points="435,145 385,225 435,210 480,230" fill="#f8fafc"/>
+            <polygon points="0,435 600,415 600,600 0,600" fill="#1e293b"/>
+          </svg>
+        `)
+      },
+      {
+        id: 'scene-secret-alley',
+        name: 'Brick Alleyway',
+        category: 'Buildings',
+        tags: ['alley', 'brick', 'wall', 'urban', 'buildings'],
+        src: svgToDataUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+            <rect width="600" height="600" fill="#1e1b2e"/>
+            <polygon points="0,0 225,95 225,455 0,560" fill="#7f1d1d" stroke="#450a0a" stroke-width="5"/>
+            <polygon points="600,0 375,95 375,455 600,560" fill="#991b1b" stroke="#450a0a" stroke-width="5"/>
+            <rect x="225" y="95" width="150" height="360" fill="#312e81"/>
+            <polygon points="225,455 375,455 600,560 600,600 0,600 0,560" fill="#27272a"/>
+            <rect x="65" y="410" width="85" height="85" fill="#92400e" stroke="#451a03" stroke-width="4"/>
+            <line x1="65" y1="410" x2="150" y2="495" stroke="#451a03" stroke-width="4"/>
+          </svg>
+        `)
+      }
+    ];
+
+    function makeDetectiveSvg(pose) {
+      const brow = pose === 'Angry'
+        ? `<line x1="126" y1="92" x2="144" y2="98" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/><line x1="174" y1="92" x2="156" y2="98" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>`
+        : pose === 'Surprised'
+        ? `<path d="M126 88 Q135 80 144 88" fill="none" stroke="#1e293b" stroke-width="3.5"/><path d="M156 88 Q165 80 174 88" fill="none" stroke="#1e293b" stroke-width="3.5"/>`
+        : `<line x1="126" y1="93" x2="144" y2="93" stroke="#1e293b" stroke-width="3.5"/><line x1="156" y1="93" x2="174" y2="93" stroke="#1e293b" stroke-width="3.5"/>`;
+
+      const mouth = pose === 'Talking'
+        ? `<ellipse cx="150" cy="126" rx="10" ry="8" fill="#7f1d1d" stroke="#1e293b" stroke-width="3"/>`
+        : pose === 'Surprised'
+        ? `<circle cx="150" cy="127" r="9" fill="#7f1d1d" stroke="#1e293b" stroke-width="3"/>`
+        : pose === 'Angry'
+        ? `<path d="M136 130 Q150 120 164 130" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>`
+        : `<path d="M138 125 Q150 132 162 125" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>`;
+
+      const leftArm = pose === 'Talking'
+        ? `<path d="M105 165 L65 130 L85 110" fill="none" stroke="#b45309" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>`
+        : pose === 'Surprised'
+        ? `<path d="M105 165 L60 115" fill="none" stroke="#b45309" stroke-width="24" stroke-linecap="round"/>`
+        : `<path d="M105 165 L82 255" fill="none" stroke="#b45309" stroke-width="24" stroke-linecap="round"/>`;
+
+      const rightArm = pose === 'Angry'
+        ? `<path d="M195 165 L235 210 L205 245" fill="none" stroke="#b45309" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>`
+        : pose === 'Surprised'
+        ? `<path d="M195 165 L240 115" fill="none" stroke="#b45309" stroke-width="24" stroke-linecap="round"/>`
+        : `<path d="M195 165 L218 255" fill="none" stroke="#b45309" stroke-width="24" stroke-linecap="round"/>`;
+
+      return svgToDataUrl(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420">
+          <rect x="115" y="285" width="28" height="105" rx="8" fill="#334155" stroke="#0f172a" stroke-width="4"/>
+          <rect x="157" y="285" width="28" height="105" rx="8" fill="#334155" stroke="#0f172a" stroke-width="4"/>
+          <ellipse cx="125" cy="395" rx="20" ry="10" fill="#0f172a"/>
+          <ellipse cx="175" cy="395" rx="20" ry="10" fill="#0f172a"/>
+          ${leftArm}
+          ${rightArm}
+          <polygon points="105,150 195,150 215,305 85,305" fill="#d97706" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
+          <polygon points="135,150 165,150 150,205" fill="#f8fafc"/>
+          <polygon points="146,155 154,155 157,195 150,205 143,195" fill="#dc2626"/>
+          <rect x="96" y="232" width="108" height="14" fill="#78350f" stroke="#0f172a" stroke-width="3"/>
+          <rect x="142" y="230" width="16" height="18" fill="#fbbf24" stroke="#0f172a" stroke-width="2"/>
+          <rect x="118" y="65" width="64" height="78" rx="26" fill="#fed7aa" stroke="#0f172a" stroke-width="4"/>
+          <circle cx="136" cy="105" r="5" fill="#0f172a"/>
+          <circle cx="164" cy="105" r="5" fill="#0f172a"/>
+          ${brow}
+          ${mouth}
+          <ellipse cx="150" cy="68" rx="64" ry="13" fill="#475569" stroke="#0f172a" stroke-width="4"/>
+          <path d="M108 68 L116 32 Q150 22 184 32 L192 68 Z" fill="#64748b" stroke="#0f172a" stroke-width="4"/>
+          <rect x="111" y="57" width="78" height="9" fill="#0f172a"/>
+        </svg>
+      `);
+    }
+
+    function makeHeroineSvg(pose) {
+      const mouth = pose === 'Action Pose'
+        ? `<path d="M136 125 L164 125 L158 134 L142 134 Z" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>`
+        : pose === 'Thinking'
+        ? `<line x1="142" y1="127" x2="158" y2="125" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>`
+        : `<path d="M138 123 Q150 133 162 123" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>`;
+
+      const arms = pose === 'Action Pose'
+        ? `<path d="M110 162 L52 140" fill="none" stroke="#4f46e5" stroke-width="20" stroke-linecap="round"/>
+           <path d="M190 162 L248 125" fill="none" stroke="#4f46e5" stroke-width="20" stroke-linecap="round"/>`
+        : pose === 'Thinking'
+        ? `<path d="M110 162 L85 245" fill="none" stroke="#4f46e5" stroke-width="20" stroke-linecap="round"/>
+           <path d="M190 162 L212 205 L168 140" fill="none" stroke="#4f46e5" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>`
+        : `<path d="M110 162 L88 248" fill="none" stroke="#4f46e5" stroke-width="20" stroke-linecap="round"/>
+           <path d="M190 162 L212 248" fill="none" stroke="#4f46e5" stroke-width="20" stroke-linecap="round"/>`;
+
+      return svgToDataUrl(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420">
+          <path d="M104 75 Q90 165 102 215 L198 215 Q210 165 196 75 Z" fill="#1e1b4b" stroke="#0f172a" stroke-width="4"/>
+          <rect x="118" y="275" width="24" height="115" rx="8" fill="#1e293b" stroke="#0f172a" stroke-width="4"/>
+          <rect x="158" y="275" width="24" height="115" rx="8" fill="#1e293b" stroke="#0f172a" stroke-width="4"/>
+          <rect x="115" y="365" width="30" height="30" rx="6" fill="#ec4899" stroke="#0f172a" stroke-width="3"/>
+          <rect x="155" y="365" width="30" height="30" rx="6" fill="#ec4899" stroke="#0f172a" stroke-width="3"/>
+          ${arms}
+          <polygon points="110,150 190,150 198,280 102,280" fill="#4f46e5" stroke="#0f172a" stroke-width="4"/>
+          <polygon points="134,150 166,150 162,275 138,275" fill="#f8fafc"/>
+          <path d="M118 148 Q150 166 182 148" fill="none" stroke="#ec4899" stroke-width="14" stroke-linecap="round"/>
+          <rect x="120" y="64" width="60" height="76" rx="28" fill="#fde68a" stroke="#0f172a" stroke-width="4"/>
+          <path d="M118 82 Q150 48 182 82 Q165 65 150 78 Q135 65 118 82 Z" fill="#1e1b4b"/>
+          <circle cx="137" cy="103" r="5.5" fill="#0f172a"/>
+          <circle cx="163" cy="103" r="5.5" fill="#0f172a"/>
+          <circle cx="139" cy="101" r="1.8" fill="#ffffff"/>
+          <circle cx="165" cy="101" r="1.8" fill="#ffffff"/>
+          ${mouth}
+        </svg>
+      `);
+    }
+
+    function makeRobotSvg(pose) {
+      const eyeColor = pose === 'Alert' ? '#ef4444' : '#38bdf8';
+      const antennaGlow = pose === 'Alert' ? '#ef4444' : '#22c55e';
+      return svgToDataUrl(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420">
+          <line x1="150" y1="30" x2="150" y2="62" stroke="#64748b" stroke-width="6"/>
+          <circle cx="150" cy="24" r="10" fill="${antennaGlow}" stroke="#0f172a" stroke-width="3"/>
+          <rect x="115" y="285" width="26" height="100" rx="6" fill="#64748b" stroke="#0f172a" stroke-width="4"/>
+          <rect x="159" y="285" width="26" height="100" rx="6" fill="#64748b" stroke="#0f172a" stroke-width="4"/>
+          <rect x="106" y="378" width="42" height="18" rx="6" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+          <rect x="152" y="378" width="42" height="18" rx="6" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+          <path d="M100 165 L65 230" fill="none" stroke="#94a3b8" stroke-width="20" stroke-linecap="round"/>
+          <path d="M200 165 L235 ${pose === 'Alert' ? '115' : '230'}" fill="none" stroke="#94a3b8" stroke-width="20" stroke-linecap="round"/>
+          <rect x="100" y="150" width="100" height="140" rx="18" fill="#cbd5e1" stroke="#0f172a" stroke-width="4"/>
+          <rect x="120" y="175" width="60" height="45" rx="8" fill="#0f172a"/>
+          <path d="M128 198 L140 198 L146 184 L154 210 L160 198 L172 198" fill="none" stroke="${eyeColor}" stroke-width="3"/>
+          <rect x="108" y="62" width="84" height="76" rx="16" fill="#e2e8f0" stroke="#0f172a" stroke-width="4"/>
+          <rect x="120" y="80" width="60" height="28" rx="8" fill="#0f172a"/>
+          <circle cx="136" cy="94" r="7" fill="${eyeColor}"/>
+          <circle cx="164" cy="94" r="7" fill="${eyeColor}"/>
+          <rect x="132" y="118" width="36" height="8" rx="4" fill="#475569"/>
+        </svg>
+      `);
+    }
+
+    const CHARACTER_ASSETS = [
+      { id: 'char-det-stand', character: 'Detective', pose: 'Standing', name: 'Detective — Standing', tags: ['detective', 'standing', 'trenchcoat', 'noir'], src: makeDetectiveSvg('Standing') },
+      { id: 'char-det-talk', character: 'Detective', pose: 'Pointing', name: 'Detective — Pointing', tags: ['detective', 'talking', 'speaking', 'pointing'], src: makeDetectiveSvg('Talking') },
+      { id: 'char-det-surp', character: 'Detective', pose: 'Surprised', name: 'Detective — Surprised', tags: ['detective', 'surprised', 'shock', 'gasp'], src: makeDetectiveSvg('Surprised') },
+      { id: 'char-det-angry', character: 'Detective', pose: 'Thinking', name: 'Detective — Thinking', tags: ['detective', 'thinking', 'angry', 'frown'], src: makeDetectiveSvg('Angry') },
+      { id: 'char-hero-stand', character: 'Heroine', pose: 'Heroic', name: 'Heroine — Heroic', tags: ['heroine', 'standing', 'woman', 'heroic'], src: makeHeroineSvg('Standing') },
+      { id: 'char-hero-action', character: 'Heroine', pose: 'Action', name: 'Heroine — Action', tags: ['heroine', 'action', 'fight', 'hero'], src: makeHeroineSvg('Action Pose') },
+      { id: 'char-hero-think', character: 'Heroine', pose: 'Happy', name: 'Heroine — Happy', tags: ['heroine', 'thinking', 'happy', 'smile'], src: makeHeroineSvg('Thinking') },
+      { id: 'char-bot-idle', character: 'Robot', pose: 'Idle', name: 'Bot-9 — Idle', tags: ['robot', 'scifi', 'droid', 'idle'], src: makeRobotSvg('Idle') },
+      { id: 'char-bot-alert', character: 'Robot', pose: 'Alert', name: 'Bot-9 — Alert', tags: ['robot', 'alert', 'danger', 'alarm'], src: makeRobotSvg('Alert') },
+      { id: 'char-bot-scan', character: 'Robot', pose: 'Scanning', name: 'Bot-9 — Scanning', tags: ['robot', 'scanning', 'radar', 'tech'], src: makeRobotSvg('Idle') },
+    ];
+
+    const BALLOON_TEMPLATES = [
+      {
+        id: 'balloon-speech',
+        name: 'Speech Bubble',
+        subtype: 'speech',
+        defaultText: 'Look over there!',
+        tags: ['speech', 'dialogue', 'talk', 'bubble'],
+        previewSvg: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 110"><path d="M25,18 H135 A15,15 0 0 1 150,33 V65 A15,15 0 0 1 135,80 H62 L40,100 L46,80 H25 A15,15 0 0 1 10,65 V33 A15,15 0 0 1 25,18 Z" fill="#ffffff" stroke="#171411" stroke-width="4"/><text x="80" y="54" font-family="sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#171411">SPEECH</text></svg>`)
+      },
+      {
+        id: 'balloon-shout',
+        name: 'Shouting Bubble',
+        subtype: 'shout',
+        defaultText: 'STOP RIGHT THERE!',
+        tags: ['shout', 'yell', 'jagged', 'scream', 'loud'],
+        previewSvg: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 110"><polygon points="80,6 98,22 132,12 126,34 152,48 128,64 142,88 108,82 88,104 72,82 36,92 46,68 14,54 42,36 28,14 62,24" fill="#f4d35e" stroke="#171411" stroke-width="4"/><text x="80" y="57" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#171411">SHOUT!</text></svg>`)
+      },
+      {
+        id: 'balloon-whisper',
+        name: 'Whisper Bubble',
+        subtype: 'whisper',
+        defaultText: 'Keep your voice down...',
+        tags: ['whisper', 'quiet', 'dashed', 'secret'],
+        previewSvg: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 110"><rect x="14" y="18" width="132" height="62" rx="28" fill="#fffdf8" stroke="#171411" stroke-width="3.5" stroke-dasharray="7 5"/><text x="80" y="54" font-family="sans-serif" font-size="13" font-style="italic" text-anchor="middle" fill="#171411">whisper...</text></svg>`)
+      },
+      {
+        id: 'balloon-thought',
+        name: 'Thought Bubble',
+        subtype: 'thought',
+        defaultText: 'Something feels off...',
+        tags: ['thought', 'think', 'cloud', 'mind'],
+        previewSvg: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 115"><path d="M40,68 A18,18 0 0 1 28,36 A22,22 0 0 1 66,22 A24,24 0 0 1 112,25 A20,20 0 0 1 134,54 A18,18 0 0 1 116,76 H44 A16,16 0 0 1 40,68 Z" fill="#ffffff" stroke="#171411" stroke-width="3.5"/><circle cx="48" cy="88" r="6" fill="#ffffff" stroke="#171411" stroke-width="3"/><circle cx="36" cy="101" r="4" fill="#ffffff" stroke="#171411" stroke-width="2.5"/><text x="80" y="53" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#171411">THOUGHT</text></svg>`)
+      },
+      {
+        id: 'balloon-caption',
+        name: 'Narration Box',
+        subtype: 'caption',
+        defaultText: 'MEANWHILE, DOWNTOWN...',
+        tags: ['caption', 'narration', 'box', 'story'],
+        previewSvg: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 110"><rect x="14" y="22" width="132" height="64" fill="#f4d35e" stroke="#171411" stroke-width="4"/><text x="80" y="59" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#171411">NARRATION</text></svg>`)
+      }
+    ];
+
+    const SFX_ASSETS = [
+      {
+        id: 'sfx-bam',
+        name: 'BAM! Impact',
+        tags: ['bam', 'sfx', 'sound', 'impact', 'punch'],
+        src: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 180"><polygon points="130,8 158,42 215,20 198,66 252,88 202,115 228,162 170,145 135,175 105,142 45,165 66,115 12,92 64,65 42,20 98,42" fill="#f4d35e" stroke="#171411" stroke-width="6"/><text x="130" y="108" font-family="Impact, sans-serif" font-size="54" font-weight="900" text-anchor="middle" fill="#f04d5d" stroke="#171411" stroke-width="3" transform="rotate(-6 130 95)">BAM!</text></svg>`)
+      },
+      {
+        id: 'sfx-pow',
+        name: 'POW! Burst',
+        tags: ['pow', 'sfx', 'sound', 'action', 'hit'],
+        src: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 180"><polygon points="130,10 165,45 225,28 195,78 248,105 190,125 208,170 150,145 115,172 95,136 35,152 65,108 15,78 75,62 62,16 112,44" fill="#7ec8ff" stroke="#171411" stroke-width="6"/><text x="130" y="108" font-family="Impact, sans-serif" font-size="52" font-weight="900" text-anchor="middle" fill="#fffdf8" stroke="#171411" stroke-width="3" transform="rotate(5 130 95)">POW!</text></svg>`)
+      },
+      {
+        id: 'sfx-crash',
+        name: 'CRASH! Shatter',
+        tags: ['crash', 'sfx', 'sound', 'break', 'loud'],
+        src: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 180"><polygon points="140,12 175,46 245,22 215,76 270,104 205,126 232,168 162,144 125,172 95,138 28,162 62,110 10,82 74,60 54,18 116,44" fill="#ff8a3d" stroke="#171411" stroke-width="6"/><text x="140" y="107" font-family="Impact, sans-serif" font-size="46" font-weight="900" text-anchor="middle" fill="#fffdf8" stroke="#171411" stroke-width="3">CRASH!</text></svg>`)
+      },
+      {
+        id: 'sfx-whoosh',
+        name: 'WHOOSH! Speed',
+        tags: ['whoosh', 'speed', 'wind', 'fast', 'motion'],
+        src: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 140"><path d="M20,45 Q140,20 255,40" fill="none" stroke="#7ec8ff" stroke-width="8" stroke-linecap="round"/><path d="M10,75 Q145,50 268,70" fill="none" stroke="#171411" stroke-width="6" stroke-linecap="round"/><path d="M35,105 Q150,85 245,100" fill="none" stroke="#7ec8ff" stroke-width="7" stroke-linecap="round"/><text x="145" y="84" font-family="Impact, sans-serif" font-size="42" font-style="italic" font-weight="900" text-anchor="middle" fill="#f4d35e" stroke="#171411" stroke-width="2.5">WHOOSH!</text></svg>`)
+      },
+      {
+        id: 'sfx-speedlines',
+        name: 'Action Speed Lines',
+        tags: ['lines', 'motion', 'speed', 'focus', 'anime'],
+        src: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><g stroke="#171411" stroke-width="4" opacity="0.8"><line x1="0" y1="0" x2="95" y2="95"/><line x1="150" y1="0" x2="150" y2="85"/><line x1="300" y1="0" x2="205" y2="95"/><line x1="300" y1="150" x2="215" y2="150"/><line x1="300" y1="300" x2="205" y2="205"/><line x1="150" y1="300" x2="150" y2="215"/><line x1="0" y1="300" x2="95" y2="205"/><line x1="0" y1="150" x2="85" y2="150"/><line x1="70" y1="0" x2="115" y2="88"/><line x1="230" y1="0" x2="185" y2="88"/><line x1="300" y1="75" x2="212" y2="120"/><line x1="300" y1="225" x2="212" y2="180"/><line x1="230" y1="300" x2="185" y2="212"/><line x1="70" y1="300" x2="115" y2="212"/><line x1="0" y1="225" x2="88" y2="180"/><line x1="0" y1="75" x2="88" y2="120"/></g></svg>`)
+      },
+      {
+        id: 'sfx-starburst',
+        name: 'Impact Starburst',
+        tags: ['star', 'spark', 'impact', 'flash'],
+        src: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><polygon points="100,5 120,75 195,55 135,105 185,165 115,130 95,195 80,128 15,155 68,102 15,48 82,74" fill="#f4d35e" stroke="#171411" stroke-width="5"/></svg>`)
+      }
+    ];
+
+    // 
+    // IMAGE CACHE & APPLICATION STATE
+    // 
+    const imageCache = new Map();
+    function getCachedImage(src, onLoadCallback) {
+      if (!src) return null;
+      if (imageCache.has(src)) {
+        const entry = imageCache.get(src);
+        return entry.loaded ? entry.img : null;
+      }
+      const img = new Image();
+      const entry = { img, loaded: false };
+      imageCache.set(src, entry);
+      img.onload = () => {
+        entry.loaded = true;
+        if (onLoadCallback) onLoadCallback();
+      };
+      img.src = src;
+      return null;
+    }
+
+    function createBlankPanel(index) {
+      return {
+        id: `panel-${index + 1}`,
+        width: 480,
+        height: 480,
+        aspectRatio: '1:1',
+        bgColor: '#fffdf8',
+        borderWidth: 4,
+        borderColor: '#171411',
+        backgroundSrc: null,
+        backgroundName: '',
+        components: []
+      };
+    }
+
+    const state = {
+      projectName: 'The Midnight Clue',
+      viewMode: 'single',
+      activePanelIndex: 0,
+      selectedComponentId: null,
+      lockAspectRatio: true,
+      zoom: 1,
+      showGrid: false,
+      gutter: 16,
+      activeCategory: 'scenes',
+      characterFilter: 'all',
+      searchQuery: '',
+      uploadedAssets: [],
+      copiedPanelBuffer: null,
+      mobileActiveModule: 'scenes',
+      mobileDockCollapsed: false,
+      panels: [
+        createBlankPanel(0),
+        createBlankPanel(1),
+        createBlankPanel(2),
+        createBlankPanel(3)
+      ]
+    };
+
+    function isMobileViewport() {
+      return window.innerWidth < 900;
+    }
+
+    function syncResponsiveVisibility() {
+      const mobile = isMobileViewport();
+      document.getElementById('desktopZoomGroup').style.display = mobile ? 'none' : 'flex';
+      document.getElementById('loadDemoBtn').style.display = mobile ? 'none' : 'inline-flex';
+      document.getElementById('mobileZoomGroup').style.display = mobile ? 'flex' : 'none';
+      const brandTitle = document.querySelector('.brand-title');
+      if (brandTitle) brandTitle.style.display = window.innerWidth >= 1080 ? 'inline' : 'none';
+    }
+
+    function fitCanvasZoomToViewport() {
+      const viewport = document.getElementById('canvasViewport');
+      if (!viewport) return;
+      const vw = viewport.clientWidth - (isMobileViewport() ? 20 : 64);
+      const vh = viewport.clientHeight - (isMobileViewport() ? 20 : 64);
+      if (vw <= 20 || vh <= 20) return;
+
+      if (state.viewMode === 'single') {
+        const panel = state.panels[state.activePanelIndex];
+        const scale = Math.min(vw / panel.width, vh / panel.height, 1.15);
+        state.zoom = Math.max(0.32, +scale.toFixed(2));
+      } else {
+        const p0 = state.panels[0], p1 = state.panels[1], p2 = state.panels[2], p3 = state.panels[3];
+        const totalW = Math.max(p0.width, p2.width) + Math.max(p1.width, p3.width) + state.gutter + 24;
+        const totalH = Math.max(p0.height, p1.height) + Math.max(p2.height, p3.height) + state.gutter + 70;
+        const scale = Math.min(vw / totalW, vh / totalH, 1.0);
+        state.zoom = Math.max(0.28, +scale.toFixed(2));
+      }
+    }
+
+    // 
+    // UNDO / REDO HISTORY MANAGER
+    // 
+    const historyStack = [];
+    let historyIndex = -1;
+
+    function pushHistory() {
+      const snapshot = JSON.stringify({
+        projectName: state.projectName,
+        gutter: state.gutter,
+        panels: state.panels
+      });
+      if (historyIndex >= 0 && historyStack[historyIndex] === snapshot) return;
+      historyStack.splice(historyIndex + 1);
+      historyStack.push(snapshot);
+      if (historyStack.length > 40) historyStack.shift();
+      historyIndex = historyStack.length - 1;
+      updateUndoRedoButtons();
+    }
+
+    function undo() {
+      if (historyIndex <= 0) return;
+      historyIndex--;
+      restoreSnapshot(historyStack[historyIndex]);
+      showToast('Undo');
+    }
+
+    function redo() {
+      if (historyIndex >= historyStack.length - 1) return;
+      historyIndex++;
+      restoreSnapshot(historyStack[historyIndex]);
+      showToast('Redo');
+    }
+
+    function restoreSnapshot(snapshotStr) {
+      const parsed = JSON.parse(snapshotStr);
+      state.projectName = parsed.projectName;
+      state.gutter = parsed.gutter;
+      state.panels = parsed.panels;
+      state.selectedComponentId = null;
+      document.getElementById('projectTitleInput').value = state.projectName;
+      updateUndoRedoButtons();
+      renderWorkspace();
+      syncInspectorUI();
+    }
+
+    function updateUndoRedoButtons() {
+      document.getElementById('undoBtn').disabled = historyIndex <= 0;
+      document.getElementById('redoBtn').disabled = historyIndex >= historyStack.length - 1;
+    }
+
+    // DEMO COMIC BUILDER // 
+    function buildDemoComic() {
+      const p1 = createBlankPanel(0);
+      p1.backgroundSrc = SCENE_ASSETS[0].src;
+      p1.backgroundName = SCENE_ASSETS[0].name;
+      p1.components = [
+        {
+          id: 'demo-c1', type: 'character', name: 'Detective — Standing',
+          src: CHARACTER_ASSETS[0].src, x: 55, y: 120, width: 210, height: 315,
+          rotation: 0, opacity: 1, flipX: false
+        },
+        {
+          id: 'demo-b1', type: 'balloon', subtype: 'thought', name: 'Thought Bubble',
+          text: 'Midnight on 5th Street... and the vault is wide open.',
+          x: 215, y: 36, width: 235, height: 145, rotation: 0, opacity: 1,
+          fontFamily: 'Comic Neue', fontSize: 17, textAlign: 'center',
+          textColor: '#171411', fillColor: '#fffdf8', strokeColor: '#171411', tailDir: 'bottom-left'
+        }
+      ];
+
+      const p2 = createBlankPanel(1);
+      p2.backgroundSrc = SCENE_ASSETS[5].src;
+      p2.backgroundName = SCENE_ASSETS[5].name;
+      p2.components = [
+        {
+          id: 'demo-c2', type: 'character', name: 'Heroine — Action',
+          src: CHARACTER_ASSETS[5].src, x: 230, y: 115, width: 205, height: 315,
+          rotation: 0, opacity: 1, flipX: true
+        },
+        {
+          id: 'demo-sfx1', type: 'sfx', name: 'WHOOSH! Speed',
+          src: SFX_ASSETS[3].src, x: 24, y: 195, width: 210, height: 115,
+          rotation: -8, opacity: 1, flipX: false
+        },
+        {
+          id: 'demo-b2', type: 'balloon', subtype: 'shout', name: 'Shouting Bubble',
+          text: 'FREEZE, DETECTIVE!',
+          x: 42, y: 28, width: 225, height: 135, rotation: 0, opacity: 1,
+          fontFamily: 'Bangers', fontSize: 24, textAlign: 'center',
+          textColor: '#171411', fillColor: '#f4d35e', strokeColor: '#171411', tailDir: 'bottom-right'
+        }
+      ];
+
+      const p3 = createBlankPanel(2);
+      p3.backgroundSrc = SCENE_ASSETS[2].src;
+      p3.backgroundName = SCENE_ASSETS[2].name;
+      p3.components = [
+        {
+          id: 'demo-c3', type: 'character', name: 'Bot-9 — Alert',
+          src: CHARACTER_ASSETS[8].src, x: 145, y: 120, width: 205, height: 310,
+          rotation: 0, opacity: 1, flipX: false
+        },
+        {
+          id: 'demo-b3', type: 'balloon', subtype: 'speech', name: 'Speech Bubble',
+          text: 'ALERT: UNKNOWN SIGNAL DETECTED IN SECTOR 7!',
+          x: 34, y: 24, width: 255, height: 130, rotation: 0, opacity: 1,
+          fontFamily: 'Comic Neue', fontSize: 16, textAlign: 'center',
+          textColor: '#171411', fillColor: '#7ec8ff', strokeColor: '#171411', tailDir: 'bottom-right'
+        }
+      ];
+
+      const p4 = createBlankPanel(3);
+      p4.backgroundSrc = SCENE_ASSETS[1].src;
+      p4.backgroundName = SCENE_ASSETS[1].name;
+      p4.components = [
+        {
+          id: 'demo-c4', type: 'character', name: 'Detective — Pointing',
+          src: CHARACTER_ASSETS[1].src, x: 40, y: 125, width: 210, height: 315,
+          rotation: 0, opacity: 1, flipX: false
+        },
+        {
+          id: 'demo-sfx2', type: 'sfx', name: 'BAM! Impact',
+          src: SFX_ASSETS[0].src, x: 250, y: 195, width: 205, height: 145,
+          rotation: 6, opacity: 1, flipX: false
+        },
+        {
+          id: 'demo-b4', type: 'balloon', subtype: 'caption', name: 'Narration Box',
+          text: 'TO BE CONTINUED IN ISSUE #2...',
+          x: 155, y: 28, width: 295, height: 85, rotation: 0, opacity: 1,
+          fontFamily: 'Bangers', fontSize: 22, textAlign: 'center',
+          textColor: '#171411', fillColor: '#f4d35e', strokeColor: '#171411', tailDir: 'none'
+        }
+      ];
+
+      state.panels = [p1, p2, p3, p4];
+      state.activePanelIndex = 0;
+      state.selectedComponentId = null;
+      pushHistory();
+      renderWorkspace();
+      syncInspectorUI();
+    }
+
+    // 
+    // COMPONENT LIBRARY & ASSET INSERTION
+    // 
+    function renderLibrary() {
+      const grid = document.getElementById('assetGridContainer');
+      const titleEl = document.getElementById('libraryCategoryTitle');
+      const countBadge = document.getElementById('assetCountBadge');
+      const charFilterBar = document.getElementById('characterFilterBar');
+      const q = state.searchQuery.trim().toLowerCase();
+
+      charFilterBar.classList.toggle('hidden', state.activeCategory !== 'characters');
+
+      let items = [];
+      if (state.activeCategory === 'scenes') {
+        titleEl.textContent = 'Background Scenes';
+        items = SCENE_ASSETS.map(s => ({ ...s, kind: 'scene', thumb: s.src }));
+      } else if (state.activeCategory === 'characters') {
+        titleEl.textContent = 'Characters & Poses';
+        items = CHARACTER_ASSETS
+          .filter(c => state.characterFilter === 'all' || c.character === state.characterFilter)
+          .map(c => ({ ...c, kind: 'character', thumb: c.src }));
+      } else if (state.activeCategory === 'balloons') {
+        titleEl.textContent = 'Speech & Thought';
+        items = BALLOON_TEMPLATES.map(b => ({ ...b, kind: 'balloon', thumb: b.previewSvg }));
+      } else if (state.activeCategory === 'effects') {
+        titleEl.textContent = 'SFX & Action Lines';
+        items = SFX_ASSETS.map(e => ({ ...e, kind: 'sfx', thumb: e.src }));
+      } else if (state.activeCategory === 'uploads') {
+        titleEl.textContent = 'Uploaded Assets';
+        items = state.uploadedAssets.map(u => ({ ...u, thumb: u.src }));
+      }
+
+      if (q) {
+        items = items.filter(item =>
+          item.name.toLowerCase().includes(q) ||
+          (item.category && item.category.toLowerCase().includes(q)) ||
+          (item.tags && item.tags.some(t => t.includes(q)))
+        );
+      }
+
+      countBadge.textContent = items.length;
+      grid.innerHTML = '';
+
+      if (items.length === 0) {
+        grid.innerHTML = `
+          <div style="grid-column: 1 / -1; text-align: center; padding: 28px 12px; color: var(--muted);">
+            <p style="font-size: 0.78rem; font-weight: 800; text-transform: uppercase;">No matching assets</p>
+            <p style="font-size: 0.7rem; margin-top: 4px;">Try another keyword or upload an image.</p>
+          </div>
+        `;
+        return;
+      }
+
+      items.forEach(item => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.draggable = true;
+        card.className = 'asset-card';
+        card.innerHTML = `
+          <div class="asset-thumb">
+            <img src="${item.thumb}" alt="${item.name}" />
+          </div>
+          <div style="width: 100%; text-align: left;">
+            <div style="font-size: 0.7rem; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${item.name}</div>
+            ${item.category ? `<div style="font-size: 0.6rem; font-weight: 700; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${item.category}</div>` : ''}
+          </div>
+        `;
+
+        card.addEventListener('click', () => insertAssetIntoActivePanel(item));
+        card.addEventListener('dragstart', (e) => {
+          e.dataTransfer.setData('application/json', JSON.stringify(item));
+        });
+
+        grid.appendChild(card);
+      });
+    }
+
+    function insertAssetIntoActivePanel(item, dropX = null, dropY = null) {
+      const panel = state.panels[state.activePanelIndex];
+
+      if (item.kind === 'scene') {
+        panel.backgroundSrc = item.src;
+        panel.backgroundName = item.name;
+        pushHistory();
+        renderWorkspace();
+        syncInspectorUI();
+        showToast(`Scene set: ${item.name}`);
+        return;
+      }
+
+      const newId = 'comp-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+      let newComp;
+
+      if (item.kind === 'balloon') {
+        const w = 220, h = 135;
+        newComp = {
+          id: newId, type: 'balloon', subtype: item.subtype || 'speech', name: item.name,
+          text: item.defaultText || 'Hello!',
+          x: dropX !== null ? Math.max(10, Math.min(panel.width - w - 10, dropX - w / 2)) : Math.round((panel.width - w) / 2),
+          y: dropY !== null ? Math.max(10, Math.min(panel.height - h - 10, dropY - h / 2)) : 36,
+          width: w, height: h, rotation: 0, opacity: 1,
+          fontFamily: item.subtype === 'shout' || item.subtype === 'caption' ? 'Bangers' : 'Comic Neue',
+          fontSize: item.subtype === 'shout' ? 23 : 18,
+          textAlign: 'center', textColor: '#171411',
+          fillColor: item.subtype === 'caption' || item.subtype === 'shout' ? '#f4d35e' : '#fffdf8',
+          strokeColor: '#171411',
+          tailDir: item.subtype === 'caption' ? 'none' : 'bottom-left'
+        };
+      } else if (item.kind === 'sfx') {
+        const w = 190, h = 130;
+        newComp = {
+          id: newId, type: 'sfx', name: item.name, src: item.src,
+          x: dropX !== null ? Math.max(10, Math.min(panel.width - w - 10, dropX - w / 2)) : Math.round((panel.width - w) / 2),
+          y: dropY !== null ? Math.max(10, Math.min(panel.height - h - 10, dropY - h / 2)) : Math.round((panel.height - h) / 2),
+          width: w, height: h, rotation: 0, opacity: 1, flipX: false
+        };
+      } else {
+        const w = 195, h = 290;
+        newComp = {
+          id: newId, type: 'character', name: item.name, src: item.src,
+          x: dropX !== null ? Math.max(10, Math.min(panel.width - w - 10, dropX - w / 2)) : Math.round((panel.width - w) / 2),
+          y: dropY !== null ? Math.max(10, Math.min(panel.height - h - 10, dropY - h / 2)) : Math.max(20, panel.height - h - 18),
+          width: w, height: h, rotation: 0, opacity: 1, flipX: false
+        };
+      }
+
+      panel.components.push(newComp);
+      state.selectedComponentId = newComp.id;
+      pushHistory();
+      renderWorkspace();
+      syncInspectorUI();
+
+      if (isMobileViewport()) {
+        setMobileActiveModule(newComp.type === 'balloon' ? 'textStyle' : 'transform');
+      }
+      showToast(`Added ${item.name}`);
+    }
+
+    // 
+    // PANEL & SCENE DUPLICATION / SWAPPING
+    // 
+    function executePanelTransfer(srcIdx, targetSpec, mode = 'entire') {
+      const source = state.panels[srcIdx];
+      if (!source) return;
+
+      const targetIndices = targetSpec === 'all'
+        ? [0, 1, 2, 3].filter(idx => idx !== srcIdx)
+        : [Number(targetSpec)].filter(idx => !Number.isNaN(idx) && idx !== srcIdx && idx >= 0 && idx < 4);
+
+      if (targetIndices.length === 0) {
+        showToast('Select a different target panel');
+        return;
+      }
+
+      targetIndices.forEach((tIdx, offsetIdx) => {
+        const target = state.panels[tIdx];
+        const cloneComponents = () => JSON.parse(JSON.stringify(source.components)).map((c, cIdx) => ({
+          ...c,
+          id: `comp-${Date.now()}-${tIdx}-${offsetIdx}-${cIdx}-${Math.floor(Math.random() * 1000)}`
+        }));
+
+        if (mode === 'entire') {
+          target.width = source.width;
+          target.height = source.height;
+          target.aspectRatio = source.aspectRatio;
+          target.bgColor = source.bgColor;
+          target.borderWidth = source.borderWidth;
+          target.borderColor = source.borderColor;
+          target.backgroundSrc = source.backgroundSrc;
+          target.backgroundName = source.backgroundName;
+          target.components = cloneComponents();
+        } else if (mode === 'scene') {
+          target.backgroundSrc = source.backgroundSrc;
+          target.backgroundName = source.backgroundName;
+          target.bgColor = source.bgColor;
+        } else if (mode === 'components-replace') {
+          target.components = cloneComponents();
+        } else if (mode === 'components-merge') {
+          target.components.push(...cloneComponents());
+        }
+      });
+
+      if (targetIndices.length === 1) {
+        state.activePanelIndex = targetIndices[0];
+        state.selectedComponentId = null;
+      }
+
+      pushHistory();
+      renderWorkspace();
+      syncInspectorUI();
+
+      const modeLabels = {
+        'entire': 'Copied entire panel',
+        'scene': 'Copied background scene',
+        'components-replace': 'Replaced components',
+        'components-merge': 'Merged components'
+      };
+      const destLabel = targetSpec === 'all' ? 'all other panels' : `Panel ${targetIndices[0] + 1}`;
+      showToast(`${modeLabels[mode] || 'Duplicated'} P${srcIdx + 1} → ${destLabel}`);
+    }
+
+    function swapTwoPanels(idxA, idxB) {
+      if (idxA === idxB || idxA < 0 || idxB < 0 || idxA > 3 || idxB > 3) {
+        showToast('Pick two different panels to swap');
+        return;
+      }
+      const copyA = JSON.parse(JSON.stringify(state.panels[idxA]));
+      const copyB = JSON.parse(JSON.stringify(state.panels[idxB]));
+      copyA.id = `panel-${idxB + 1}`;
+      copyB.id = `panel-${idxA + 1}`;
+      state.panels[idxA] = copyB;
+      state.panels[idxB] = copyA;
+      state.selectedComponentId = null;
+      pushHistory();
+      renderWorkspace();
+      syncInspectorUI();
+      showToast(`Swapped Panel ${idxA + 1} ⇄ Panel ${idxB + 1}`);
+    }
+
+    // 
+    // CANVAS RENDERING ENGINE (BALLOONS, SCENES, CHARACTERS, SFX, BORDERS)
+    // 
+    function drawBalloonComponent(ctx, comp) {
+      const w = comp.width, h = comp.height;
+      const fill = comp.fillColor || '#fffdf8';
+      const stroke = comp.strokeColor || '#171411';
+      const subtype = comp.subtype || 'speech';
+
+      ctx.save();
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 3.5;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      if (subtype === 'caption') {
+        ctx.fillRect(4, 4, w - 8, h - 8);
+        ctx.strokeRect(4, 4, w - 8, h - 8);
+      } else if (subtype === 'shout') {
+        const cx = w / 2, cy = h / 2, rx = (w - 14) / 2, ry = (h - 14) / 2, spikes = 16;
+        ctx.beginPath();
+        for (let i = 0; i < spikes * 2; i++) {
+          const angle = (i * Math.PI) / spikes;
+          const rMult = i % 2 === 0 ? 1.0 : 0.76;
+          const px = cx + Math.cos(angle) * rx * rMult;
+          const py = cy + Math.sin(angle) * ry * rMult;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (subtype === 'thought') {
+        const bodyH = h - 24, cx = w / 2, cy = bodyH / 2 + 4, rx = (w - 24) / 2, ry = (bodyH - 16) / 2, bumps = 12;
+        ctx.beginPath();
+        for (let i = 0; i <= bumps * 6; i++) {
+          const t = (i / (bumps * 6)) * Math.PI * 2;
+          const wave = 1 + 0.08 * Math.sin(t * bumps);
+          const px = cx + Math.cos(t) * rx * wave;
+          const py = cy + Math.sin(t) * ry * wave;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        if (comp.tailDir !== 'none') {
+          const isRight = (comp.tailDir || '').includes('right');
+          const c1x = isRight ? w * 0.68 : w * 0.32;
+          const c2x = isRight ? w * 0.78 : w * 0.22;
+          ctx.beginPath(); ctx.arc(c1x, h - 16, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(c2x, h - 6, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      } else {
+        const tailDir = comp.tailDir || 'bottom-left';
+        const hasBottomTail = tailDir === 'bottom-left' || tailDir === 'bottom-right';
+        const hasTopTail = tailDir === 'top-left' || tailDir === 'top-right';
+        const topY = hasTopTail ? 20 : 6;
+        const botY = hasBottomTail ? h - 22 : h - 6;
+        const leftX = 6, rightX = w - 6;
+        const r = Math.min(24, (botY - topY) / 2.2, (rightX - leftX) / 2.2);
+
+        if (subtype === 'whisper') ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(leftX + r, topY);
+
+        if (hasTopTail) {
+          const tx = tailDir === 'top-left' ? w * 0.28 : w * 0.72;
+          const tipX = tailDir === 'top-left' ? w * 0.18 : w * 0.82;
+          ctx.lineTo(tx - 12, topY);
+          ctx.lineTo(tipX, 2);
+          ctx.lineTo(tx + 12, topY);
+        }
+
+        ctx.lineTo(rightX - r, topY);
+        ctx.quadraticCurveTo(rightX, topY, rightX, topY + r);
+        ctx.lineTo(rightX, botY - r);
+        ctx.quadraticCurveTo(rightX, botY, rightX - r, botY);
+
+        if (hasBottomTail) {
+          const tx = tailDir === 'bottom-left' ? w * 0.32 : w * 0.68;
+          const tipX = tailDir === 'bottom-left' ? w * 0.20 : w * 0.80;
+          ctx.lineTo(tx + 14, botY);
+          ctx.lineTo(tipX, h - 2);
+          ctx.lineTo(tx - 10, botY);
+        }
+
+        ctx.lineTo(leftX + r, botY);
+        ctx.quadraticCurveTo(leftX, botY, leftX, botY - r);
+        ctx.lineTo(leftX, topY + r);
+        ctx.quadraticCurveTo(leftX, topY, leftX + r, topY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      const text = comp.text || '';
+      const fontSize = comp.fontSize || 18;
+      const fontFam = comp.fontFamily || 'Comic Neue';
+      const weight = fontFam === 'Bangers' ? '400' : '700';
+      ctx.font = `${weight} ${fontSize}px "${fontFam}", sans-serif`;
+      ctx.fillStyle = comp.textColor || '#171411';
+      ctx.textBaseline = 'middle';
+
+      const padX = subtype === 'shout' ? 32 : 20;
+      const maxTextW = Math.max(40, w - padX * 2);
+      const words = text.split(/\s+/);
+      const lines = [];
+      let currentLine = '';
+
+      words.forEach(word => {
+        const testLine = currentLine ? `${currentLine} ${word}` : word;
+        if (ctx.measureText(testLine).width <= maxTextW) {
+          currentLine = testLine;
+        } else {
+          if (currentLine) lines.push(currentLine);
+          currentLine = word;
+        }
+      });
+      if (currentLine) lines.push(currentLine);
+
+      const lineHeight = fontSize * 1.22;
+      const centerY = subtype === 'thought' ? (h - 20) / 2 + 2 : h / 2;
+      const startY = centerY - ((lines.length - 1) * lineHeight) / 2;
+      const align = comp.textAlign || 'center';
+      ctx.textAlign = align;
+      const textX = align === 'left' ? padX : align === 'right' ? w - padX : w / 2;
+
+      lines.forEach((line, idx) => {
+        ctx.fillText(line, textX, startY + idx * lineHeight);
+      });
+
+      ctx.restore();
+    }
+
+    function renderPanelCanvas(canvas, panel, panelIndex, isExport = false) {
+      canvas.width = panel.width;
+      canvas.height = panel.height;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = panel.bgColor || '#fffdf8';
+      ctx.fillRect(0, 0, panel.width, panel.height);
+
+      if (panel.backgroundSrc) {
+        const bgImg = getCachedImage(panel.backgroundSrc, () => renderWorkspace());
+        if (bgImg) {
+          const imgRatio = bgImg.width / bgImg.height;
+          const panRatio = panel.width / panel.height;
+          let drawW = panel.width, drawH = panel.height, offX = 0, offY = 0;
+          if (imgRatio > panRatio) {
+            drawW = panel.height * imgRatio;
+            offX = (panel.width - drawW) / 2;
+          } else {
+            drawH = panel.width / imgRatio;
+            offY = (panel.height - drawH) / 2;
+          }
+          ctx.drawImage(bgImg, offX, offY, drawW, drawH);
+        }
+      }
+
+      if (!isExport && state.showGrid) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(23, 20, 17, 0.14)';
+        ctx.lineWidth = 1;
+        for (let x = 40; x < panel.width; x += 40) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, panel.height); ctx.stroke();
+        }
+        for (let y = 40; y < panel.height; y += 40) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(panel.width, y); ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(240, 77, 93, 0.35)';
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath(); ctx.moveTo(panel.width / 2, 0); ctx.lineTo(panel.width / 2, panel.height); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, panel.height / 2); ctx.lineTo(panel.width, panel.height / 2); ctx.stroke();
+        ctx.restore();
+      }
+
+      panel.components.forEach(comp => {
+        ctx.save();
+        ctx.globalAlpha = comp.opacity ?? 1;
+        const cx = comp.x + comp.width / 2;
+        const cy = comp.y + comp.height / 2;
+        ctx.translate(cx, cy);
+        ctx.rotate(((comp.rotation || 0) * Math.PI) / 180);
+        if (comp.flipX) ctx.scale(-1, 1);
+        ctx.translate(-comp.width / 2, -comp.height / 2);
+
+        if (comp.type === 'balloon') {
+          if (comp.flipX) {
+            ctx.translate(comp.width, 0);
+            ctx.scale(-1, 1);
+          }
+          drawBalloonComponent(ctx, comp);
+        } else {
+          const img = getCachedImage(comp.src, () => renderWorkspace());
+          if (img) ctx.drawImage(img, 0, 0, comp.width, comp.height);
+        }
+        ctx.restore();
+      });
+
+      if (panel.borderWidth > 0) {
+        ctx.save();
+        ctx.strokeStyle = panel.borderColor || '#171411';
+        ctx.lineWidth = panel.borderWidth;
+        const half = panel.borderWidth / 2;
+        ctx.strokeRect(half, half, panel.width - panel.borderWidth, panel.height - panel.borderWidth);
+        ctx.restore();
+      }
+    }
+
+    // 
+    // WORKSPACE & INTERACTIVE HANDLES (FREE INDEPENDENT W/H SCALING)
+    // 
+    function renderWorkspace() {
+      const stage = document.getElementById('panelsStage');
+      const pillsWrap = document.getElementById('panelSwitcherPills');
+      const zoomPct = `${Math.round(state.zoom * 100)}%`;
+      document.getElementById('zoomLabel').textContent = zoomPct;
+      const mobZoomLbl = document.getElementById('mobileZoomLabel');
+      if (mobZoomLbl) mobZoomLbl.textContent = zoomPct;
+
+      pillsWrap.innerHTML = '';
+      state.panels.forEach((p, idx) => {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        const isAct = idx === state.activePanelIndex;
+        pill.className = `neo-btn ${isAct ? 'yellow' : ''}`;
+        pill.style.cssText = 'padding: 3px 8px; font-size: 0.68rem; box-shadow: 2px 2px 0 var(--ink);';
+        pill.textContent = `P${idx + 1}`;
+        pill.addEventListener('click', () => {
+          state.activePanelIndex = idx;
+          state.selectedComponentId = null;
+          if (state.viewMode === 'single') fitCanvasZoomToViewport();
+          renderWorkspace();
+          syncInspectorUI();
+        });
+        pillsWrap.appendChild(pill);
+      });
+
+      stage.innerHTML = '';
+
+      if (state.viewMode === 'single') {
+        stage.style.display = 'flex';
+        stage.style.alignItems = 'center';
+        stage.style.justifyContent = 'center';
+        stage.style.gridTemplateColumns = '';
+        stage.style.gap = '';
+        stage.appendChild(buildPanelInteractiveElement(state.panels[state.activePanelIndex], state.activePanelIndex));
+      } else {
+        stage.style.display = 'grid';
+        stage.style.gridTemplateColumns = 'repeat(2, auto)';
+        stage.style.gap = `${Math.round(state.gutter * state.zoom)}px`;
+        stage.style.alignItems = 'start';
+        state.panels.forEach((p, idx) => {
+          stage.appendChild(buildPanelInteractiveElement(p, idx));
+        });
+      }
+    }
+
+    function buildPanelInteractiveElement(panel, panelIndex) {
+      const isActive = panelIndex === state.activePanelIndex;
+      const scaledW = Math.round(panel.width * state.zoom);
+      const scaledH = Math.round(panel.height * state.zoom);
+
+      const wrapper = document.createElement('div');
+      wrapper.style.display = 'flex';
+      wrapper.style.flexDirection = 'column';
+
+      if (state.viewMode === 'four') {
+        const nextIdx = (panelIndex + 1) % 4;
+        const header = document.createElement('div');
+        header.style.cssText = `
+          display: flex; justify-content: space-between; align-items: center; gap: 4px;
+          padding: 3px 6px; border: 2px solid var(--line); border-bottom: 0;
+          background: ${isActive ? 'var(--yellow)' : 'var(--white)'};
+          font-size: 0.65rem; font-weight: 900; text-transform: uppercase;
+        `;
+        header.innerHTML = `
+          <span style="cursor: pointer;">Panel ${panelIndex + 1} (${panel.aspectRatio})</span>
+          <div style="display: flex; align-items: center; gap: 3px;">
+            <button type="button" data-act="clone-next" title="Clone Panel ${panelIndex + 1} to Panel ${nextIdx + 1}" style="border: 1px solid var(--line); background: var(--green); padding: 1px 4px; font-size: 0.58rem; font-weight: 900; cursor: pointer;">→P${nextIdx + 1}</button>
+            <button type="button" data-act="copy-buf" title="Copy Panel ${panelIndex + 1} to Clipboard" style="border: 1px solid var(--line); background: var(--blue); padding: 1px 4px; font-size: 0.58rem; font-weight: 900; cursor: pointer;">Copy</button>
+            ${state.copiedPanelBuffer !== null && state.copiedPanelBuffer !== panelIndex
+              ? `<button type="button" data-act="paste-buf" title="Paste Panel ${state.copiedPanelBuffer + 1} here" style="border: 1px solid var(--line); background: var(--orange); padding: 1px 4px; font-size: 0.58rem; font-weight: 900; cursor: pointer;">Paste</button>`
+              : ''}
+          </div>
+        `;
+        header.addEventListener('click', (e) => {
+          const btn = e.target.closest('button');
+          if (btn) {
+            e.stopPropagation();
+            const act = btn.dataset.act;
+            if (act === 'clone-next') executePanelTransfer(panelIndex, nextIdx, 'entire');
+            else if (act === 'copy-buf') {
+              state.copiedPanelBuffer = panelIndex;
+              renderWorkspace();
+              showToast(`Copied Panel ${panelIndex + 1} — tap Paste on any panel`);
+            } else if (act === 'paste-buf' && state.copiedPanelBuffer !== null) {
+              executePanelTransfer(state.copiedPanelBuffer, panelIndex, 'entire');
+            }
+            return;
+          }
+          state.activePanelIndex = panelIndex;
+          state.selectedComponentId = null;
+          renderWorkspace();
+          syncInspectorUI();
+        });
+        wrapper.appendChild(header);
+      }
+
+      const container = document.createElement('div');
+      container.className = isActive && state.viewMode === 'four' ? 'neo-active-panel' : 'neo-panel-shadow';
+      container.style.position = 'relative';
+      container.style.width = `${scaledW}px`;
+      container.style.height = `${scaledH}px`;
+      container.style.background = '#fffdf8';
+      container.style.overflow = 'hidden';
+
+      const canvas = document.createElement('canvas');
+      canvas.style.width = '100%';
+      canvas.style.height = '100%';
+      canvas.style.display = 'block';
+      renderPanelCanvas(canvas, panel, panelIndex, false);
+      container.appendChild(canvas);
+
+      const overlay = document.createElement('div');
+      overlay.style.position = 'absolute';
+      overlay.style.inset = '0';
+
+      overlay.addEventListener('dragover', (e) => e.preventDefault());
+      overlay.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const raw = e.dataTransfer.getData('application/json');
+        if (!raw) return;
+        const item = JSON.parse(raw);
+        const rect = overlay.getBoundingClientRect();
+        state.activePanelIndex = panelIndex;
+        insertAssetIntoActivePanel(item, (e.clientX - rect.left) / state.zoom, (e.clientY - rect.top) / state.zoom);
+      });
+
+      const handleCanvasDown = (clientX, clientY, targetEl) => {
+        if (targetEl !== overlay) return;
+        state.activePanelIndex = panelIndex;
+        state.selectedComponentId = null;
+        renderWorkspace();
+        syncInspectorUI();
+      };
+      overlay.addEventListener('mousedown', (e) => handleCanvasDown(e.clientX, e.clientY, e.target));
+      overlay.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) handleCanvasDown(e.touches[0].clientX, e.touches[0].clientY, e.target);
+      }, { passive: true });
+
+      panel.components.forEach(comp => {
+        const isSelected = isActive && comp.id === state.selectedComponentId;
+        const box = document.createElement('div');
+        box.style.position = 'absolute';
+        box.style.left = `${comp.x * state.zoom}px`;
+        box.style.top = `${comp.y * state.zoom}px`;
+        box.style.width = `${comp.width * state.zoom}px`;
+        box.style.height = `${comp.height * state.zoom}px`;
+        box.style.transform = `rotate(${comp.rotation || 0}deg)`;
+        box.style.transformOrigin = 'center center';
+        box.style.cursor = 'move';
+        box.style.border = isSelected ? '3px dashed var(--orange)' : '1px solid transparent';
+        box.style.background = isSelected ? 'rgba(244, 211, 94, 0.14)' : 'transparent';
+
+        const beginDrag = (clientX, clientY) => {
+          state.activePanelIndex = panelIndex;
+          state.selectedComponentId = comp.id;
+          syncInspectorUI();
+          if (isMobileViewport()) {
+            setMobileActiveModule(comp.type === 'balloon' ? 'textStyle' : 'transform');
+          }
+          startPointerInteraction('drag', clientX, clientY, panel, comp);
+        };
+
+        box.addEventListener('mousedown', (e) => {
+          if (e.target.dataset.handle) return;
+          e.stopPropagation();
+          beginDrag(e.clientX, e.clientY);
+        });
+        box.addEventListener('touchstart', (e) => {
+          if (e.target.dataset.handle) return;
+          if (e.touches.length === 1) {
+            e.stopPropagation();
+            beginDrag(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: true });
+
+        box.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          if (comp.type === 'balloon') openInlineTextModal(comp);
+        });
+
+        if (isSelected) {
+          const rotHandle = document.createElement('div');
+          rotHandle.dataset.handle = 'rotate';
+          rotHandle.style.cssText = `
+            position: absolute; left: 50%; top: -26px; transform: translateX(-50%);
+            width: 18px; height: 18px; background: var(--orange); border: 3px solid var(--ink);
+            box-shadow: 2px 2px 0 var(--ink); cursor: grab;
+          `;
+          rotHandle.addEventListener('mousedown', (e) => {
+            e.stopPropagation();
+            startPointerInteraction('rotate', e.clientX, e.clientY, panel, comp);
+          });
+          rotHandle.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+              e.stopPropagation();
+              startPointerInteraction('rotate', e.touches[0].clientX, e.touches[0].clientY, panel, comp);
+            }
+          }, { passive: true });
+          box.appendChild(rotHandle);
+
+          ['nw', 'ne', 'sw', 'se'].forEach(corner => {
+            const h = document.createElement('div');
+            h.dataset.handle = corner;
+            h.style.cssText = `
+              position: absolute; width: 14px; height: 14px;
+              background: var(--yellow); border: 3px solid var(--ink);
+              box-shadow: 2px 2px 0 var(--ink); cursor: ${corner}-resize;
+            `;
+            if (corner.includes('n')) h.style.top = '-8px'; else h.style.bottom = '-8px';
+            if (corner.includes('w')) h.style.left = '-8px'; else h.style.right = '-8px';
+
+            h.addEventListener('mousedown', (e) => {
+              e.stopPropagation();
+              startPointerInteraction(corner, e.clientX, e.clientY, panel, comp);
+            });
+            h.addEventListener('touchstart', (e) => {
+              if (e.touches.length === 1) {
+                e.stopPropagation();
+                startPointerInteraction(corner, e.touches[0].clientX, e.touches[0].clientY, panel, comp);
+              }
+            }, { passive: true });
+            box.appendChild(h);
+          });
+        }
+
+        overlay.appendChild(box);
+      });
+
+      container.appendChild(overlay);
+      wrapper.appendChild(container);
+      return wrapper;
+    }
+
+    let interactionState = null;
+
+    function startPointerInteraction(mode, clientX, clientY, panel, comp) {
+      interactionState = {
+        mode,
+        startX: clientX,
+        startY: clientY,
+        origX: comp.x,
+        origY: comp.y,
+        origW: comp.width,
+        origH: comp.height,
+        aspectRatio: (comp.width || 1) / (comp.height || 1),
+        panel,
+        comp,
+        moved: false
+      };
+      renderWorkspace();
+    }
+
+    function handleGlobalPointerMove(clientX, clientY) {
+      if (!interactionState) return;
+      const { mode, startX, startY, origX, origY, origW, origH, aspectRatio, comp } = interactionState;
+      const dx = (clientX - startX) / state.zoom;
+      const dy = (clientY - startY) / state.zoom;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) interactionState.moved = true;
+
+      if (mode === 'drag') {
+        comp.x = Math.round(origX + dx);
+        comp.y = Math.round(origY + dy);
+      } else if (mode === 'rotate') {
+        const stageRect = document.getElementById('panelsStage').getBoundingClientRect();
+        const cx = stageRect.left + (origX + origW / 2) * state.zoom;
+        const cy = stageRect.top + (origY + origH / 2) * state.zoom;
+        const deg = Math.round((Math.atan2(clientY - cy, clientX - cx) * 180) / Math.PI + 90);
+        comp.rotation = ((deg + 180) % 360) - 180;
+      } else if (state.lockAspectRatio) {
+        const rad = ((comp.rotation || 0) * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        const localDx = dx * cos + dy * sin;
+        const localDy = -dx * sin + dy * cos;
+
+        const signX = mode.includes('e') ? 1 : -1;
+        const signY = mode.includes('s') ? 1 : -1;
+        const rawW = origW + signX * localDx;
+        const rawH = origH + signY * localDy;
+
+        const scaleFromW = rawW / origW;
+        const scaleFromH = rawH / origH;
+        const chosenScale = Math.abs(localDx / origW) >= Math.abs(localDy / origH) ? scaleFromW : scaleFromH;
+
+        const minDim = 24;
+        const minScale = Math.max(minDim / origW, minDim / origH);
+        const finalScale = Math.max(minScale, chosenScale);
+
+        const newW = Math.max(minDim, Math.round(origW * finalScale));
+        const newH = Math.max(minDim, Math.round(newW / aspectRatio));
+
+        const anchorLocalX = mode.includes('w') ? origW / 2 : -origW / 2;
+        const anchorLocalY = mode.includes('n') ? origH / 2 : -origH / 2;
+        const origCx = origX + origW / 2;
+        const origCy = origY + origH / 2;
+        const anchorWorldX = origCx + anchorLocalX * cos - anchorLocalY * sin;
+        const anchorWorldY = origCy + anchorLocalX * sin + anchorLocalY * cos;
+
+        const newAnchorLocalX = mode.includes('w') ? newW / 2 : -newW / 2;
+        const newAnchorLocalY = mode.includes('n') ? newH / 2 : -newH / 2;
+        const newCx = anchorWorldX - (newAnchorLocalX * cos - newAnchorLocalY * sin);
+        const newCy = anchorWorldY - (newAnchorLocalX * sin + newAnchorLocalY * cos);
+
+        comp.width = newW;
+        comp.height = newH;
+        comp.x = Math.round(newCx - newW / 2);
+        comp.y = Math.round(newCy - newH / 2);
+      } else {
+        if (mode.includes('e')) comp.width = Math.max(20, Math.round(origW + dx));
+        if (mode.includes('s')) comp.height = Math.max(20, Math.round(origH + dy));
+        if (mode.includes('w')) {
+          const newW = Math.max(20, Math.round(origW - dx));
+          comp.x = Math.round(origX + (origW - newW));
+          comp.width = newW;
+        }
+        if (mode.includes('n')) {
+          const newH = Math.max(20, Math.round(origH - dy));
+          comp.y = Math.round(origY + (origH - newH));
+          comp.height = newH;
+        }
+      }
+
+      renderWorkspace();
+      syncInspectorUI();
+    }
+
+    function handleGlobalPointerUp() {
+      if (interactionState && interactionState.moved) pushHistory();
+      interactionState = null;
+    }
+
+    window.addEventListener('mousemove', (e) => handleGlobalPointerMove(e.clientX, e.clientY));
+    window.addEventListener('mouseup', handleGlobalPointerUp);
+    window.addEventListener('touchmove', (e) => {
+      if (interactionState && e.touches.length === 1) handleGlobalPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener('touchend', handleGlobalPointerUp);
+
+    function openInlineTextModal(comp) {
+      const modal = document.getElementById('inlineTextEditorModal');
+      const textarea = document.getElementById('inlineTextarea');
+      textarea.value = comp.text || '';
+      modal.classList.remove('hidden');
+      setTimeout(() => textarea.focus(), 40);
+    }
+
+    function closeInlineTextModal() {
+      document.getElementById('inlineTextEditorModal').classList.add('hidden');
+    }
+
+    function getSelectedComponent() {
+      const panel = state.panels[state.activePanelIndex];
+      if (!panel || !state.selectedComponentId) return null;
+      return panel.components.find(c => c.id === state.selectedComponentId) || null;
+    }
+
+    // 
+    // CONTEXT INSPECTOR & MOBILE KITCHEN SINK MODULE RENDERER
+    // 
+    function syncInspectorUI() {
+      const panel = state.panels[state.activePanelIndex];
+      const comp = getSelectedComponent();
+      const panelView = document.getElementById('panelPropertiesView');
+      const compView = document.getElementById('componentPropertiesView');
+
+      renderMobileKitchenSinkModule();
+
+      if (!comp) {
+        panelView.classList.remove('hidden');
+        compView.classList.add('hidden');
+
+        document.getElementById('activePanelSubtitle').textContent = `Editing Panel ${state.activePanelIndex + 1}`;
+        document.getElementById('panelDimBadge').textContent = `${panel.width}×${panel.height}`;
+        document.getElementById('panelWidthInput').value = panel.width;
+        document.getElementById('panelHeightInput').value = panel.height;
+        document.getElementById('panelBgColorInput').value = panel.bgColor || '#fffdf8';
+        document.getElementById('panelBorderWidthInput').value = panel.borderWidth;
+        document.getElementById('panelBorderWidthVal').textContent = `${panel.borderWidth}px`;
+        document.getElementById('panelBorderColorInput').value = panel.borderColor || '#171411';
+        document.getElementById('stripGutterInput').value = state.gutter;
+        document.getElementById('stripGutterVal').textContent = `${state.gutter}px`;
+
+        const srcSel = document.getElementById('dupSourcePanelSelect');
+        const tgtSel = document.getElementById('dupTargetPanelSelect');
+        if (srcSel && tgtSel) {
+          srcSel.value = String(state.activePanelIndex);
+          if (tgtSel.value === String(state.activePanelIndex)) {
+            tgtSel.value = String((state.activePanelIndex + 1) % 4);
+          }
+        }
+
+        const sceneCtrl = document.getElementById('activeSceneControls');
+        if (panel.backgroundSrc) {
+          sceneCtrl.classList.remove('hidden');
+          document.getElementById('activeSceneLabel').textContent = panel.backgroundName || 'Scene Active';
+        } else {
+          sceneCtrl.classList.add('hidden');
+        }
+
+        document.querySelectorAll('.ratio-btn').forEach(btn => {
+          const active = btn.dataset.ratio === panel.aspectRatio;
+          btn.className = `ratio-btn neo-btn ${active ? 'yellow' : ''}`;
+          btn.style.cssText = 'padding: 6px 4px; font-size: 0.7rem; box-shadow: 2px 2px 0 var(--ink);';
+        });
+      } else {
+        panelView.classList.add('hidden');
+        compView.classList.remove('hidden');
+
+        document.getElementById('selectedCompTypeLabel').textContent =
+          comp.type === 'balloon' ? 'Balloon & Text' : comp.type === 'sfx' ? 'Comic SFX' : 'Character';
+        document.getElementById('selectedCompNameLabel').textContent = comp.name || 'Element';
+
+        document.getElementById('compXInput').value = Math.round(comp.x);
+        document.getElementById('compYInput').value = Math.round(comp.y);
+        document.getElementById('compWInput').value = Math.round(comp.width);
+        document.getElementById('compHInput').value = Math.round(comp.height);
+
+        const lockBtn = document.getElementById('toggleAspectLockBtn');
+        if (lockBtn) {
+          lockBtn.className = `neo-btn ${state.lockAspectRatio ? 'yellow' : ''}`;
+          lockBtn.textContent = state.lockAspectRatio ? '🔒 Lock W:H' : '🔓 Free W:H';
+        }
+
+        const rot = comp.rotation || 0;
+        document.getElementById('compRotInput').value = rot;
+        document.getElementById('compRotVal').textContent = `${rot}°`;
+
+        const opPct = Math.round((comp.opacity ?? 1) * 100);
+        document.getElementById('compOpacityInput').value = opPct;
+        document.getElementById('compOpacityVal').textContent = `${opPct}%`;
+
+        const balloonControls = document.getElementById('balloonTextControls');
+        if (comp.type === 'balloon') {
+          balloonControls.classList.remove('hidden');
+          document.getElementById('compTextInput').value = comp.text || '';
+          document.getElementById('compFontFamilySelect').value = comp.fontFamily || 'Comic Neue';
+          document.getElementById('compFontSizeInput').value = comp.fontSize || 18;
+          document.getElementById('compTailDirSelect').value = comp.tailDir || 'bottom-left';
+          document.getElementById('compTextColorInput').value = comp.textColor || '#171411';
+          document.getElementById('compFillColorInput').value = comp.fillColor || '#fffdf8';
+          document.getElementById('compStrokeColorInput').value = comp.strokeColor || '#171411';
+
+          document.querySelectorAll('.align-btn').forEach(btn => {
+            btn.style.background = btn.dataset.align === (comp.textAlign || 'center') ? 'var(--yellow)' : 'transparent';
+          });
+        } else {
+          balloonControls.classList.add('hidden');
+        }
+      }
+    }
+
+    function setMobileActiveModule(modKey) {
+      state.mobileActiveModule = modKey;
+      if (state.mobileDockCollapsed) {
+        state.mobileDockCollapsed = false;
+        document.getElementById('mobileModuleBody').classList.remove('hidden');
+        document.getElementById('mobileDockChevron').style.transform = 'rotate(0deg)';
+        setTimeout(() => { fitCanvasZoomToViewport(); renderWorkspace(); }, 40);
+      }
+      document.querySelectorAll('.mob-mod-btn').forEach(btn => {
+        const active = btn.dataset.mod === modKey;
+        btn.classList.toggle('active', active);
+        if (active) btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      });
+      renderMobileKitchenSinkModule();
+    }
+
+    function renderMobileKitchenSinkModule() {
+      const body = document.getElementById('mobileModuleBody');
+      if (!body || !isMobileViewport()) return;
+
+      const mod = state.mobileActiveModule;
+      const panel = state.panels[state.activePanelIndex];
+      const comp = getSelectedComponent();
+
+      if (mod === 'scenes') {
+        const filtered = SCENE_ASSETS.filter(s =>
+          !state.searchQuery || s.name.toLowerCase().includes(state.searchQuery.toLowerCase()) ||
+          s.category.toLowerCase().includes(state.searchQuery.toLowerCase())
+        );
+        body.innerHTML = `
+          <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+            <input id="mobSceneSearch" type="text" value="${state.searchQuery}" placeholder="Search scenes..." class="neo-input" style="padding: 6px 9px; font-size: 0.75rem;" />
+            ${panel.backgroundSrc ? '<button id="mobRemoveBgBtn" type="button" class="neo-btn red" style="padding: 5px 9px; font-size: 0.68rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">Clear</button>' : ''}
+          </div>
+          <div id="mobSceneGrid" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;"></div>
+        `;
+        const grid = body.querySelector('#mobSceneGrid');
+        filtered.forEach(scene => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'asset-card';
+          btn.style.padding = '5px';
+          btn.innerHTML = `<img src="${scene.src}" style="width: 100%; height: 46px; object-fit: cover; border: 2px solid var(--line);" /><span style="font-size: 0.64rem; font-weight: 800; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${scene.name}</span>`;
+          btn.onclick = () => insertAssetIntoActivePanel({ ...scene, kind: 'scene' });
+          grid.appendChild(btn);
+        });
+        body.querySelector('#mobSceneSearch').oninput = (e) => { state.searchQuery = e.target.value; renderMobileKitchenSinkModule(); };
+        const remBtn = body.querySelector('#mobRemoveBgBtn');
+        if (remBtn) remBtn.onclick = () => { panel.backgroundSrc = null; panel.backgroundName = ''; pushHistory(); renderWorkspace(); syncInspectorUI(); };
+        return;
+      }
+
+      if (mod === 'characters') {
+        const chars = ['all', 'Detective', 'Heroine', 'Robot'];
+        const filtered = CHARACTER_ASSETS.filter(c => state.characterFilter === 'all' || c.character === state.characterFilter);
+        body.innerHTML = `
+          <div id="mobCharPills" style="display: flex; gap: 5px; overflow-x: auto; margin-bottom: 8px;"></div>
+          <div id="mobCharGrid" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;"></div>
+        `;
+        const pillWrap = body.querySelector('#mobCharPills');
+        chars.forEach(ch => {
+          const p = document.createElement('button');
+          p.type = 'button';
+          const act = state.characterFilter === ch;
+          p.className = `neo-btn ${act ? 'yellow' : ''}`;
+          p.style.cssText = 'padding: 4px 8px; font-size: 0.68rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);';
+          p.textContent = ch === 'all' ? 'All' : ch;
+          p.onclick = () => { state.characterFilter = ch; renderMobileKitchenSinkModule(); };
+          pillWrap.appendChild(p);
+        });
+        const grid = body.querySelector('#mobCharGrid');
+        filtered.forEach(c => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'asset-card';
+          btn.style.padding = '5px';
+          btn.innerHTML = `<img src="${c.src}" style="width: 100%; height: 50px; object-fit: contain; background: var(--paper); border: 2px solid var(--line);" /><span style="font-size: 0.64rem; font-weight: 800; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${c.pose}</span>`;
+          btn.onclick = () => insertAssetIntoActivePanel({ ...c, kind: 'character' });
+          grid.appendChild(btn);
+        });
+        return;
+      }
+
+      if (mod === 'balloons') {
+        body.innerHTML = `<div id="mobBalloonGrid" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;"></div>`;
+        const grid = body.querySelector('#mobBalloonGrid');
+        BALLOON_TEMPLATES.forEach(b => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'asset-card';
+          btn.style.padding = '6px';
+          btn.innerHTML = `<img src="${b.previewSvg}" style="width: 100%; height: 48px; object-fit: contain;" /><span style="font-size: 0.65rem; font-weight: 800; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${b.name}</span>`;
+          btn.onclick = () => insertAssetIntoActivePanel({ ...b, kind: 'balloon' });
+          grid.appendChild(btn);
+        });
+        return;
+      }
+
+      if (mod === 'effects') {
+        body.innerHTML = `<div id="mobSfxGrid" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;"></div>`;
+        const grid = body.querySelector('#mobSfxGrid');
+        SFX_ASSETS.forEach(sfx => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'asset-card';
+          btn.style.padding = '6px';
+          btn.innerHTML = `<img src="${sfx.src}" style="width: 100%; height: 48px; object-fit: contain; background: var(--paper); border: 2px solid var(--line);" /><span style="font-size: 0.65rem; font-weight: 800; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${sfx.name}</span>`;
+          btn.onclick = () => insertAssetIntoActivePanel({ ...sfx, kind: 'sfx' });
+          grid.appendChild(btn);
+        });
+        return;
+      }
+
+      if (mod === 'upload') {
+        body.innerHTML = `
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+            <label class="neo-btn yellow" style="padding: 7px; font-size: 0.7rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">
+              🖼️ Upload Scene
+              <input id="mobUpBgIn" type="file" accept="image/*" class="hidden" />
+            </label>
+            <label class="neo-btn blue" style="padding: 7px; font-size: 0.7rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">
+              🕵️ Upload Character
+              <input id="mobUpCharIn" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+          <div id="mobUploadsList" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;"></div>
+        `;
+        body.querySelector('#mobUpBgIn').onchange = (e) => handleMobileFileUpload(e, 'scene');
+        body.querySelector('#mobUpCharIn').onchange = (e) => handleMobileFileUpload(e, 'character');
+        const list = body.querySelector('#mobUploadsList');
+        if (state.uploadedAssets.length === 0) {
+          list.innerHTML = `<p style="grid-column: 1 / -1; text-align: center; font-size: 0.72rem; font-weight: 700; color: var(--muted);">Uploaded PNG, JPEG, or WebP assets appear here.</p>`;
+        } else {
+          state.uploadedAssets.forEach(u => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'asset-card';
+            btn.style.padding = '5px';
+            btn.innerHTML = `<img src="${u.src}" style="width: 100%; height: 44px; object-fit: contain;" /><span style="font-size: 0.62rem; font-weight: 800; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${u.name}</span>`;
+            btn.onclick = () => insertAssetIntoActivePanel(u);
+            list.appendChild(btn);
+          });
+        }
+        return;
+      }
+
+      if (mod === 'textStyle') {
+        if (!comp || comp.type !== 'balloon') {
+          body.innerHTML = `
+            <div style="height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px;">
+              <p style="margin: 0; font-size: 0.76rem; font-weight: 700; color: var(--muted);">Tap a speech or thought balloon on the canvas to edit its text &amp; style.</p>
+              <button id="mobQuickAddBalloonBtn" type="button" class="neo-btn yellow" style="padding: 6px 12px; font-size: 0.7rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">+ Add Speech Bubble</button>
+            </div>
+          `;
+          body.querySelector('#mobQuickAddBalloonBtn').onclick = () => insertAssetIntoActivePanel({ ...BALLOON_TEMPLATES[0], kind: 'balloon' });
+          return;
+        }
+        body.innerHTML = `
+          <div style="display: flex; flex-direction: column; gap: 7px;">
+            <textarea id="mobTextVal" rows="2" class="neo-input font-comic" style="padding: 7px; font-size: 0.8rem; resize: none;">${comp.text || ''}</textarea>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
+              <select id="mobFontFam" class="neo-input" style="padding: 5px; font-size: 0.72rem;">
+                <option value="Comic Neue" ${comp.fontFamily === 'Comic Neue' ? 'selected' : ''}>Comic Neue</option>
+                <option value="Bangers" ${comp.fontFamily === 'Bangers' ? 'selected' : ''}>Bangers</option>
+                <option value="Inter" ${comp.fontFamily === 'Inter' ? 'selected' : ''}>Sans</option>
+              </select>
+              <input id="mobFontSize" type="number" min="10" max="72" value="${comp.fontSize || 18}" class="neo-input" style="padding: 5px; font-size: 0.72rem;" />
+              <select id="mobTailDir" class="neo-input" style="padding: 5px; font-size: 0.72rem;">
+                <option value="bottom-left" ${comp.tailDir === 'bottom-left' ? 'selected' : ''}>Tail ↙</option>
+                <option value="bottom-right" ${comp.tailDir === 'bottom-right' ? 'selected' : ''}>Tail ↘</option>
+                <option value="top-left" ${comp.tailDir === 'top-left' ? 'selected' : ''}>Tail ↖</option>
+                <option value="top-right" ${comp.tailDir === 'top-right' ? 'selected' : ''}>Tail ↗</option>
+                <option value="none" ${comp.tailDir === 'none' ? 'selected' : ''}>No Tail</option>
+              </select>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <div style="display: flex; border: 2px solid var(--line); background: var(--white);">
+                <button type="button" data-a="left" class="mob-align" style="border: 0; padding: 3px 8px; font-weight: 900; font-size: 0.7rem; background: ${comp.textAlign === 'left' ? 'var(--yellow)' : 'transparent'};">L</button>
+                <button type="button" data-a="center" class="mob-align" style="border: 0; border-left: 2px solid var(--line); padding: 3px 8px; font-weight: 900; font-size: 0.7rem; background: ${(comp.textAlign || 'center') === 'center' ? 'var(--yellow)' : 'transparent'};">C</button>
+                <button type="button" data-a="right" class="mob-align" style="border: 0; border-left: 2px solid var(--line); padding: 3px 8px; font-weight: 900; font-size: 0.7rem; background: ${comp.textAlign === 'right' ? 'var(--yellow)' : 'transparent'};">R</button>
+              </div>
+              <div style="display: flex; gap: 8px; font-size: 0.68rem; font-weight: 800; align-items: center;">
+                <label>Txt <input id="mobTxtCol" type="color" value="${comp.textColor || '#171411'}" style="width: 22px; height: 22px; border: 1px solid var(--line); padding: 0; background: none;" /></label>
+                <label>Fill <input id="mobFillCol" type="color" value="${comp.fillColor || '#fffdf8'}" style="width: 22px; height: 22px; border: 1px solid var(--line); padding: 0; background: none;" /></label>
+                <label>Line <input id="mobStrokeCol" type="color" value="${comp.strokeColor || '#171411'}" style="width: 22px; height: 22px; border: 1px solid var(--line); padding: 0; background: none;" /></label>
+              </div>
+            </div>
+          </div>
+        `;
+        body.querySelector('#mobTextVal').oninput = (e) => { comp.text = e.target.value; renderWorkspace(); };
+        body.querySelector('#mobTextVal').onchange = pushHistory;
+        body.querySelector('#mobFontFam').onchange = (e) => { comp.fontFamily = e.target.value; pushHistory(); renderWorkspace(); };
+        body.querySelector('#mobFontSize').oninput = (e) => { comp.fontSize = Math.max(10, Number(e.target.value) || 18); renderWorkspace(); };
+        body.querySelector('#mobTailDir').onchange = (e) => { comp.tailDir = e.target.value; pushHistory(); renderWorkspace(); };
+        body.querySelectorAll('.mob-align').forEach(b => {
+          b.onclick = () => { comp.textAlign = b.dataset.a; pushHistory(); renderWorkspace(); renderMobileKitchenSinkModule(); };
+        });
+        body.querySelector('#mobTxtCol').oninput = (e) => { comp.textColor = e.target.value; renderWorkspace(); };
+        body.querySelector('#mobFillCol').oninput = (e) => { comp.fillColor = e.target.value; renderWorkspace(); };
+        body.querySelector('#mobStrokeCol').oninput = (e) => { comp.strokeColor = e.target.value; renderWorkspace(); };
+        return;
+      }
+
+      if (mod === 'transform') {
+        if (!comp) {
+          body.innerHTML = `<div style="height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 0.76rem; font-weight: 700; color: var(--muted);">Tap an element on the canvas to scale, rotate, flip, reorder, or delete.</div>`;
+          return;
+        }
+        body.innerHTML = `
+          <div style="display: flex; flex-direction: column; gap: 7px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+              <span style="font-size: 0.74rem; font-weight: 900; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${comp.name}</span>
+              <div style="display: flex; gap: 5px; flex-shrink: 0;">
+                <button id="mobToggleAspectBtn" type="button" class="neo-btn ${state.lockAspectRatio ? 'yellow' : ''}" style="padding: 3px 7px; font-size: 0.62rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">${state.lockAspectRatio ? '🔒 Lock W:H' : '🔓 Free W:H'}</button>
+                <button id="mobDelCompBtn" type="button" class="neo-btn red" style="padding: 3px 8px; font-size: 0.64rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">🗑️ Del</button>
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.66rem; font-weight: 800;"><span>WIDTH</span><span>${Math.round(comp.width)}px</span></div>
+                <input id="mobWidthRange" type="range" min="24" max="460" value="${Math.round(comp.width)}" style="width: 100%; accent-color: var(--ink);" />
+              </div>
+              <div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.66rem; font-weight: 800;"><span>HEIGHT</span><span>${Math.round(comp.height)}px</span></div>
+                <input id="mobHeightRange" type="range" min="24" max="460" value="${Math.round(comp.height)}" style="width: 100%; accent-color: var(--ink);" />
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center;">
+              <div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.66rem; font-weight: 800;"><span>ROTATION</span><span>${comp.rotation || 0}°</span></div>
+                <input id="mobRotRange" type="range" min="-180" max="180" value="${comp.rotation || 0}" style="width: 100%; accent-color: var(--ink);" />
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;">
+                <button id="mobLayerUp" type="button" class="neo-btn" style="padding: 4px 5px; font-size: 0.62rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">Fwd</button>
+                <button id="mobLayerDown" type="button" class="neo-btn" style="padding: 4px 5px; font-size: 0.62rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">Back</button>
+                <button id="mobFlipBtn" type="button" class="neo-btn blue" style="padding: 4px 5px; font-size: 0.62rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">↔️</button>
+                <button id="mobDupBtn" type="button" class="neo-btn green" style="padding: 4px 5px; font-size: 0.62rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">📑</button>
+              </div>
+            </div>
+          </div>
+        `;
+        body.querySelector('#mobToggleAspectBtn').onclick = () => {
+          state.lockAspectRatio = !state.lockAspectRatio;
+          syncInspectorUI();
+          showToast(state.lockAspectRatio ? 'Equal Ratio Scale: Locked' : 'Equal Ratio Scale: Free');
+        };
+        body.querySelector('#mobWidthRange').oninput = (e) => {
+          const newW = Math.max(24, Number(e.target.value));
+          if (state.lockAspectRatio && comp.width > 0) {
+            const ratio = comp.height / comp.width;
+            comp.height = Math.max(24, Math.round(newW * ratio));
+          }
+          comp.width = newW;
+          renderWorkspace();
+          syncInspectorUI();
+        };
+        body.querySelector('#mobWidthRange').onchange = pushHistory;
+        body.querySelector('#mobHeightRange').oninput = (e) => {
+          const newH = Math.max(24, Number(e.target.value));
+          if (state.lockAspectRatio && comp.height > 0) {
+            const ratio = comp.width / comp.height;
+            comp.width = Math.max(24, Math.round(newH * ratio));
+          }
+          comp.height = newH;
+          renderWorkspace();
+          syncInspectorUI();
+        };
+        body.querySelector('#mobHeightRange').onchange = pushHistory;
+        body.querySelector('#mobRotRange').oninput = (e) => { comp.rotation = Number(e.target.value); renderWorkspace(); };
+        body.querySelector('#mobRotRange').onchange = pushHistory;
+        body.querySelector('#mobFlipBtn').onclick = () => { comp.flipX = !comp.flipX; pushHistory(); renderWorkspace(); };
+        body.querySelector('#mobDupBtn').onclick = () => document.getElementById('duplicateCompBtn').click();
+        body.querySelector('#mobLayerUp').onclick = () => document.getElementById('layerForwardBtn').click();
+        body.querySelector('#mobLayerDown').onclick = () => document.getElementById('layerBackwardBtn').click();
+        body.querySelector('#mobDelCompBtn').onclick = () => document.getElementById('deleteCompBtn').click();
+        return;
+      }
+
+      if (mod === 'panelGrid') {
+        const ratios = ['1:1', '4:3', '16:9', '3:4', '9:16'];
+        const nextIdx = (state.activePanelIndex + 1) % 4;
+        body.innerHTML = `
+          <div style="display: flex; flex-direction: column; gap: 7px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span class="eyebrow-tag">Panel ${state.activePanelIndex + 1} (${panel.width}×${panel.height})</span>
+              <div style="display: flex; gap: 5px;">
+                <input id="mobPanelBg" type="color" value="${panel.bgColor || '#fffdf8'}" style="width: 26px; height: 24px; border: 2px solid var(--line); padding: 0; background: none;" />
+                <button id="mobClearPanel" type="button" class="neo-btn red" style="padding: 3px 7px; font-size: 0.64rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">Clear</button>
+              </div>
+            </div>
+            <div id="mobRatioRow" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px;"></div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.66rem; font-weight: 800;">
+              <div>Border: ${panel.borderWidth}px <input id="mobBorderW" type="range" min="0" max="16" value="${panel.borderWidth}" style="width: 100%; accent-color: var(--ink);" /></div>
+              <div>2×2 Gutter: ${state.gutter}px <input id="mobGutterW" type="range" min="0" max="40" value="${state.gutter}" style="width: 100%; accent-color: var(--ink);" /></div>
+            </div>
+            <div style="border-top: 2px solid var(--line); padding-top: 6px; display: flex; flex-direction: column; gap: 5px;">
+              <div style="font-size: 0.62rem; font-weight: 900; text-transform: uppercase;">Duplicate Scene / Panel</div>
+              <div style="display: grid; grid-template-columns: 0.8fr 0.9fr 1.3fr; gap: 4px;">
+                <select id="mobDupSrc" class="neo-input" style="padding: 4px; font-size: 0.66rem;">
+                  <option value="0" ${state.activePanelIndex === 0 ? 'selected' : ''}>From P1</option>
+                  <option value="1" ${state.activePanelIndex === 1 ? 'selected' : ''}>From P2</option>
+                  <option value="2" ${state.activePanelIndex === 2 ? 'selected' : ''}>From P3</option>
+                  <option value="3" ${state.activePanelIndex === 3 ? 'selected' : ''}>From P4</option>
+                </select>
+                <select id="mobDupTgt" class="neo-input" style="padding: 4px; font-size: 0.66rem;">
+                  <option value="0" ${nextIdx === 0 ? 'selected' : ''}>To P1</option>
+                  <option value="1" ${nextIdx === 1 ? 'selected' : ''}>To P2</option>
+                  <option value="2" ${nextIdx === 2 ? 'selected' : ''}>To P3</option>
+                  <option value="3" ${nextIdx === 3 ? 'selected' : ''}>To P4</option>
+                  <option value="all">To All</option>
+                </select>
+                <select id="mobDupMode" class="neo-input" style="padding: 4px; font-size: 0.66rem;">
+                  <option value="entire">Entire Panel</option>
+                  <option value="scene">Scene Only</option>
+                  <option value="components-replace">Items (Replace)</option>
+                  <option value="components-merge">Items (Merge)</option>
+                </select>
+              </div>
+              <div style="display: grid; grid-template-columns: 1.4fr 0.6fr; gap: 5px;">
+                <button id="mobExecDupBtn" type="button" class="neo-btn yellow" style="padding: 5px; font-size: 0.66rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">⚡ Duplicate Now</button>
+                <button id="mobSwapPanelsBtn" type="button" class="neo-btn blue" style="padding: 5px; font-size: 0.66rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">⇄ Swap</button>
+              </div>
+            </div>
+          </div>
+        `;
+        const ratioRow = body.querySelector('#mobRatioRow');
+        ratios.forEach(r => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `neo-btn ${panel.aspectRatio === r ? 'yellow' : ''}`;
+          btn.style.cssText = 'padding: 4px; font-size: 0.68rem; box-shadow: 2px 2px 0 var(--ink);';
+          btn.textContent = r;
+          btn.onclick = () => {
+            const deskBtn = document.querySelector(`.ratio-btn[data-ratio="${r}"]`);
+            if (deskBtn) deskBtn.click();
+            fitCanvasZoomToViewport();
+            renderWorkspace();
+            renderMobileKitchenSinkModule();
+          };
+          ratioRow.appendChild(btn);
+        });
+        body.querySelector('#mobPanelBg').oninput = (e) => { panel.bgColor = e.target.value; renderWorkspace(); };
+        body.querySelector('#mobBorderW').oninput = (e) => { panel.borderWidth = Number(e.target.value); renderWorkspace(); };
+        body.querySelector('#mobGutterW').oninput = (e) => { state.gutter = Number(e.target.value); renderWorkspace(); };
+        body.querySelector('#mobExecDupBtn').onclick = () => {
+          const s = Number(body.querySelector('#mobDupSrc').value);
+          const t = body.querySelector('#mobDupTgt').value;
+          const m = body.querySelector('#mobDupMode').value;
+          executePanelTransfer(s, t, m);
+          if (state.viewMode === 'single') fitCanvasZoomToViewport();
+          renderWorkspace();
+        };
+        body.querySelector('#mobSwapPanelsBtn').onclick = () => {
+          const s = Number(body.querySelector('#mobDupSrc').value);
+          const t = body.querySelector('#mobDupTgt').value;
+          if (t === 'all') { showToast('Pick a single panel (P1-P4) to swap'); return; }
+          swapTwoPanels(s, Number(t));
+        };
+        body.querySelector('#mobClearPanel').onclick = () => document.getElementById('clearPanelBtn').click();
+        return;
+      }
+
+      if (mod === 'projectExport') {
+        body.innerHTML = `
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <button id="mobSaveBtn" type="button" class="neo-btn" style="padding: 8px; font-size: 0.7rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">💾 Save Browser</button>
+            <button id="mobDemoBtn" type="button" class="neo-btn yellow" style="padding: 8px; font-size: 0.7rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">✨ Demo Comic</button>
+            <button id="mobExportJsonBtn" type="button" class="neo-btn blue" style="padding: 8px; font-size: 0.7rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">⬇️ Export .JSON</button>
+            <label class="neo-btn" style="padding: 8px; font-size: 0.7rem; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ink);">
+              ⬆️ Import .JSON
+              <input id="mobImportJsonInput" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+            <button id="mobExportImgBtn" type="button" class="neo-btn orange" style="grid-column: 1 / -1; padding: 8px; font-size: 0.74rem; text-transform: uppercase; box-shadow: 3px 3px 0 var(--ink);">🎨 Export PNG / JPEG / WebP</button>
+          </div>
+        `;
+        body.querySelector('#mobSaveBtn').onclick = saveProjectToBrowser;
+        body.querySelector('#mobDemoBtn').onclick = () => { buildDemoComic(); fitCanvasZoomToViewport(); renderWorkspace(); showToast('Loaded Demo Comic'); };
+        body.querySelector('#mobExportJsonBtn').onclick = () => document.getElementById('exportJsonBtn').click();
+        body.querySelector('#mobImportJsonInput').onchange = (e) => {
+          if (e.target.files[0]) importProjectFile(e.target.files[0]);
+          e.target.value = '';
+        };
+        body.querySelector('#mobExportImgBtn').onclick = () => document.getElementById('openExportModalBtn').click();
+      }
+    }
+
+    function handleMobileFileUpload(e, kind) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const uploadedItem = {
+          id: 'upload-' + Date.now(),
+          name: file.name.replace(/\.[^/.]+$/, ''),
+          kind,
+          tags: ['upload', 'custom'],
+          src: ev.target.result
+        };
+        state.uploadedAssets.unshift(uploadedItem);
+        insertAssetIntoActivePanel(uploadedItem);
+        renderLibrary();
+        renderMobileKitchenSinkModule();
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    // 
+    // IMAGE EXPORT & JSON PROJECT PERSISTENCE
+    // 
+    function triggerCanvasDownload(canvas, mime, ext, filename) {
+      const link = document.createElement('a');
+      link.download = `${filename}.${ext}`;
+      link.href = canvas.toDataURL(mime, 0.94);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function syncExportScopeCards() {
+      const selected = document.querySelector('input[name="exportScope"]:checked');
+      const selectedVal = selected ? selected.value : 'strip';
+      document.querySelectorAll('.export-scope-card').forEach(card => {
+        const input = card.querySelector('input[name="exportScope"]');
+        card.style.background = input && input.value === selectedVal ? 'var(--yellow)' : 'var(--white)';
+      });
+    }
+
+    function exportComicImage() {
+      const scope = document.querySelector('input[name="exportScope"]:checked').value;
+      const mime = document.getElementById('exportFormatSelect').value;
+      const scale = Number(document.getElementById('exportScaleSelect').value) || 1;
+      const ext = mime === 'image/jpeg' ? 'jpg' : mime === 'image/webp' ? 'webp' : 'png';
+      const safeName = (state.projectName || 'comic').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+      if (scope === 'four-separate') {
+        state.panels.forEach((panel, idx) => {
+          const temp = document.createElement('canvas');
+          renderPanelCanvas(temp, panel, idx, true);
+
+          const outCanvas = document.createElement('canvas');
+          outCanvas.width = panel.width * scale;
+          outCanvas.height = panel.height * scale;
+          const pCtx = outCanvas.getContext('2d');
+          pCtx.scale(scale, scale);
+          pCtx.drawImage(temp, 0, 0);
+
+          setTimeout(() => {
+            triggerCanvasDownload(outCanvas, mime, ext, `${safeName}-panel-${idx + 1}`);
+          }, idx * 180);
+        });
+
+        document.getElementById('exportModal').classList.add('hidden');
+        showToast(`Exporting 4 panels (${ext.toUpperCase()})`);
+        return;
+      }
+
+      const outCanvas = document.createElement('canvas');
+      const ctx = outCanvas.getContext('2d');
+
+      if (scope === 'single') {
+        const panel = state.panels[state.activePanelIndex];
+        const temp = document.createElement('canvas');
+        renderPanelCanvas(temp, panel, state.activePanelIndex, true);
+        outCanvas.width = panel.width * scale;
+        outCanvas.height = panel.height * scale;
+        ctx.scale(scale, scale);
+        ctx.drawImage(temp, 0, 0);
+      } else {
+        const gutter = state.gutter, pad = 24;
+        const pCanvases = state.panels.map((p, idx) => {
+          const c = document.createElement('canvas');
+          renderPanelCanvas(c, p, idx, true);
+          return c;
+        });
+        const col1W = Math.max(pCanvases[0].width, pCanvases[2].width);
+        const col2W = Math.max(pCanvases[1].width, pCanvases[3].width);
+        const row1H = Math.max(pCanvases[0].height, pCanvases[1].height);
+        const row2H = Math.max(pCanvases[2].height, pCanvases[3].height);
+        const totalW = pad * 2 + col1W + gutter + col2W;
+        const totalH = pad * 2 + row1H + gutter + row2H;
+
+        outCanvas.width = totalW * scale;
+        outCanvas.height = totalH * scale;
+        ctx.scale(scale, scale);
+        ctx.fillStyle = '#fffdf8';
+        ctx.fillRect(0, 0, totalW, totalH);
+
+        ctx.drawImage(pCanvases[0], pad, pad);
+        ctx.drawImage(pCanvases[1], pad + col1W + gutter, pad);
+        ctx.drawImage(pCanvases[2], pad, pad + row1H + gutter);
+        ctx.drawImage(pCanvases[3], pad + col1W + gutter, pad + row1H + gutter);
+      }
+
+      triggerCanvasDownload(outCanvas, mime, ext, `${safeName}-${scope}`);
+
+      document.getElementById('exportModal').classList.add('hidden');
+      showToast(`Exported ${ext.toUpperCase()}`);
+    }
+
+    const STORAGE_KEY = 'comix_project_v1';
+
+    function serializeProjectJSON() {
+      return JSON.stringify({
+        version: '1.0',
+        project: {
+          name: state.projectName,
+          layout: state.viewMode === 'four' ? '2x2' : 'single',
+          gutter: state.gutter,
+          panels: state.panels
+        },
+        uploadedAssets: state.uploadedAssets
+      }, null, 2);
+    }
+
+    function saveProjectToBrowser() {
+      try {
+        localStorage.setItem(STORAGE_KEY, serializeProjectJSON());
+        showToast('Saved to browser');
+      } catch (err) {
+        showToast('Storage full — export .JSON');
+      }
+    }
+
+    function loadProjectFromBrowser(silent = false) {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        if (!silent) showToast('No saved project found');
+        return false;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed.project && Array.isArray(parsed.project.panels)) {
+          state.projectName = parsed.project.name || 'Untitled Comic';
+          state.gutter = parsed.project.gutter ?? 16;
+          state.panels = parsed.project.panels;
+          state.uploadedAssets = parsed.uploadedAssets || [];
+          state.selectedComponentId = null;
+          document.getElementById('projectTitleInput').value = state.projectName;
+          pushHistory();
+          renderLibrary();
+          renderWorkspace();
+          syncInspectorUI();
+          if (!silent) showToast('Restored project');
+          return true;
+        }
+      } catch (e) {
+        if (!silent) showToast('Could not read project');
+      }
+      return false;
+    }
+
+    function importProjectFile(file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed.project && Array.isArray(parsed.project.panels)) {
+            state.projectName = parsed.project.name || 'Imported Comic';
+            state.gutter = parsed.project.gutter ?? 16;
+            state.panels = parsed.project.panels;
+            state.uploadedAssets = parsed.uploadedAssets || [];
+            state.selectedComponentId = null;
+            document.getElementById('projectTitleInput').value = state.projectName;
+            pushHistory();
+            renderLibrary();
+            renderWorkspace();
+            syncInspectorUI();
+            showToast('Imported JSON project');
+          }
+        } catch (err) {
+          showToast('Invalid JSON file');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastMessage').textContent = msg;
+      banner.style.opacity = '1';
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => { banner.style.opacity = '0'; }, 2200);
+    }
+
+    // 
+    // EVENT BINDINGS & INITIALIZATION
+    // 
+    function bindEvents() {
+      document.getElementById('toggleLeftSidebarBtn').addEventListener('click', () => {
+        const sb = document.getElementById('leftSidebar');
+        sb.style.display = sb.style.display === 'none' ? 'flex' : 'none';
+      });
+      document.getElementById('toggleRightSidebarBtn').addEventListener('click', () => {
+        const sb = document.getElementById('rightSidebar');
+        sb.style.display = sb.style.display === 'none' ? 'flex' : 'none';
+      });
+
+      document.getElementById('projectTitleInput').addEventListener('input', (e) => { state.projectName = e.target.value; });
+      document.getElementById('projectTitleInput').addEventListener('change', pushHistory);
+
+      const modeSingleBtn = document.getElementById('modeSingleBtn');
+      const modeFourBtn = document.getElementById('modeFourBtn');
+      modeSingleBtn.addEventListener('click', () => {
+        state.viewMode = 'single';
+        modeSingleBtn.style.background = 'var(--yellow)';
+        modeFourBtn.style.background = 'transparent';
+        fitCanvasZoomToViewport();
+        renderWorkspace();
+      });
+      modeFourBtn.addEventListener('click', () => {
+        state.viewMode = 'four';
+        modeFourBtn.style.background = 'var(--yellow)';
+        modeSingleBtn.style.background = 'transparent';
+        fitCanvasZoomToViewport();
+        renderWorkspace();
+      });
+
+      document.getElementById('undoBtn').addEventListener('click', undo);
+      document.getElementById('redoBtn').addEventListener('click', redo);
+
+      document.getElementById('zoomInBtn').addEventListener('click', () => {
+        state.zoom = Math.min(1.8, +(state.zoom + 0.1).toFixed(2));
+        renderWorkspace();
+      });
+      document.getElementById('zoomOutBtn').addEventListener('click', () => {
+        state.zoom = Math.max(0.28, +(state.zoom - 0.1).toFixed(2));
+        renderWorkspace();
+      });
+      document.getElementById('zoomResetBtn').addEventListener('click', () => {
+        fitCanvasZoomToViewport();
+        renderWorkspace();
+      });
+      document.getElementById('mobileZoomInBtn').addEventListener('click', () => {
+        state.zoom = Math.min(1.6, +(state.zoom + 0.1).toFixed(2));
+        renderWorkspace();
+      });
+      document.getElementById('mobileZoomOutBtn').addEventListener('click', () => {
+        state.zoom = Math.max(0.28, +(state.zoom - 0.1).toFixed(2));
+        renderWorkspace();
+      });
+
+      document.querySelectorAll('.mob-mod-btn').forEach(btn => {
+        btn.addEventListener('click', () => setMobileActiveModule(btn.dataset.mod));
+      });
+      document.getElementById('mobileDockCollapseBtn').addEventListener('click', () => {
+        state.mobileDockCollapsed = !state.mobileDockCollapsed;
+        document.getElementById('mobileModuleBody').classList.toggle('hidden', state.mobileDockCollapsed);
+        document.getElementById('mobileDockChevron').style.transform = state.mobileDockCollapsed ? 'rotate(180deg)' : 'rotate(0deg)';
+        setTimeout(() => { fitCanvasZoomToViewport(); renderWorkspace(); }, 40);
+      });
+
+      window.addEventListener('resize', () => {
+        syncResponsiveVisibility();
+        fitCanvasZoomToViewport();
+        renderWorkspace();
+        renderMobileKitchenSinkModule();
+      });
+
+      document.getElementById('toggleGridBtn').addEventListener('click', (e) => {
+        state.showGrid = !state.showGrid;
+        e.currentTarget.classList.toggle('yellow', state.showGrid);
+        renderWorkspace();
+        showToast(state.showGrid ? 'Grid ON' : 'Grid OFF');
+      });
+
+      document.getElementById('loadDemoBtn').addEventListener('click', () => { buildDemoComic(); showToast('Loaded Demo Comic'); });
+      document.getElementById('loadDemoMenuBtn').addEventListener('click', () => {
+        document.getElementById('projectDropdown').classList.add('hidden');
+        buildDemoComic();
+        showToast('Loaded Demo Comic');
+      });
+
+      const projectDropdown = document.getElementById('projectDropdown');
+      document.getElementById('projectMenuBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        projectDropdown.classList.toggle('hidden');
+      });
+      window.addEventListener('click', () => projectDropdown.classList.add('hidden'));
+
+      document.getElementById('saveLocalBtn').addEventListener('click', saveProjectToBrowser);
+      document.getElementById('loadLocalBtn').addEventListener('click', () => loadProjectFromBrowser(false));
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const blob = new Blob([serializeProjectJSON()], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${(state.projectName || 'comic').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Exported .JSON');
+      });
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        if (e.target.files[0]) importProjectFile(e.target.files[0]);
+        e.target.value = '';
+      });
+      document.getElementById('newProjectBtn').addEventListener('click', () => {
+        state.projectName = 'Untitled Comic';
+        state.panels = [createBlankPanel(0), createBlankPanel(1), createBlankPanel(2), createBlankPanel(3)];
+        state.selectedComponentId = null;
+        document.getElementById('projectTitleInput').value = state.projectName;
+        pushHistory();
+        renderWorkspace();
+        syncInspectorUI();
+        showToast('Blank comic ready');
+      });
+
+      document.querySelectorAll('input[name="exportScope"]').forEach(radio => {
+        radio.addEventListener('change', syncExportScopeCards);
+      });
+
+      document.getElementById('openExportModalBtn').addEventListener('click', () => {
+        document.getElementById('exportSinglePanelHint').textContent = `Panel ${state.activePanelIndex + 1} (${state.panels[state.activePanelIndex].width}×${state.panels[state.activePanelIndex].height})`;
+        syncExportScopeCards();
+        document.getElementById('exportModal').classList.remove('hidden');
+      });
+      document.getElementById('closeExportModalBtn').addEventListener('click', () => document.getElementById('exportModal').classList.add('hidden'));
+      document.getElementById('cancelExportBtn').addEventListener('click', () => document.getElementById('exportModal').classList.add('hidden'));
+      document.getElementById('confirmExportBtn').addEventListener('click', exportComicImage);
+
+      document.querySelectorAll('.lib-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          state.activeCategory = tab.dataset.cat;
+          document.querySelectorAll('.lib-tab').forEach(t => t.classList.toggle('active', t === tab));
+          renderLibrary();
+        });
+      });
+
+      document.querySelectorAll('.char-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.characterFilter = btn.dataset.charFilter;
+          document.querySelectorAll('.char-filter-btn').forEach(b => b.classList.toggle('yellow', b === btn));
+          renderLibrary();
+        });
+      });
+
+      document.getElementById('assetSearchInput').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderLibrary();
+      });
+
+      document.getElementById('assetUploadInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const isSceneUpload = state.activeCategory === 'scenes';
+          const uploadedItem = {
+            id: 'upload-' + Date.now(),
+            name: file.name.replace(/\.[^/.]+$/, ''),
+            kind: isSceneUpload ? 'scene' : 'character',
+            tags: ['upload', 'custom'],
+            src: ev.target.result
+          };
+          state.uploadedAssets.unshift(uploadedItem);
+          insertAssetIntoActivePanel(uploadedItem);
+          renderLibrary();
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+
+      const ratioDimensions = {
+        '1:1': [480, 480], '4:3': [560, 420], '16:9': [640, 360], '3:4': [420, 560], '9:16': [340, 600]
+      };
+
+      document.querySelectorAll('.ratio-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const ratio = btn.dataset.ratio;
+          const panel = state.panels[state.activePanelIndex];
+          panel.aspectRatio = ratio;
+          if (ratioDimensions[ratio]) {
+            const [newW, newH] = ratioDimensions[ratio];
+            const scaleX = newW / panel.width, scaleY = newH / panel.height;
+            panel.components.forEach(c => { c.x = Math.round(c.x * scaleX); c.y = Math.round(c.y * scaleY); });
+            panel.width = newW; panel.height = newH;
+          }
+          pushHistory();
+          renderWorkspace();
+          syncInspectorUI();
+        });
+      });
+
+      document.getElementById('panelWidthInput').addEventListener('change', (e) => {
+        const panel = state.panels[state.activePanelIndex];
+        panel.width = Math.max(240, Math.min(1200, Number(e.target.value) || 480));
+        panel.aspectRatio = 'custom';
+        pushHistory(); renderWorkspace(); syncInspectorUI();
+      });
+
+      document.getElementById('panelHeightInput').addEventListener('change', (e) => {
+        const panel = state.panels[state.activePanelIndex];
+        panel.height = Math.max(240, Math.min(1200, Number(e.target.value) || 480));
+        panel.aspectRatio = 'custom';
+        pushHistory(); renderWorkspace(); syncInspectorUI();
+      });
+
+      document.getElementById('applyAllPanelsDimBtn').addEventListener('click', () => {
+        const active = state.panels[state.activePanelIndex];
+        state.panels.forEach(p => { p.width = active.width; p.height = active.height; p.aspectRatio = active.aspectRatio; });
+        pushHistory(); renderWorkspace(); showToast('Applied size to all 4 panels');
+      });
+
+      document.getElementById('panelBgColorInput').addEventListener('input', (e) => { state.panels[state.activePanelIndex].bgColor = e.target.value; renderWorkspace(); });
+      document.getElementById('panelBgColorInput').addEventListener('change', pushHistory);
+
+      document.getElementById('removePanelSceneBtn').addEventListener('click', () => {
+        const panel = state.panels[state.activePanelIndex];
+        panel.backgroundSrc = null; panel.backgroundName = '';
+        pushHistory(); renderWorkspace(); syncInspectorUI();
+      });
+
+      document.getElementById('panelBorderWidthInput').addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        state.panels[state.activePanelIndex].borderWidth = val;
+        document.getElementById('panelBorderWidthVal').textContent = `${val}px`;
+        renderWorkspace();
+      });
+      document.getElementById('panelBorderWidthInput').addEventListener('change', pushHistory);
+
+      document.getElementById('panelBorderColorInput').addEventListener('input', (e) => { state.panels[state.activePanelIndex].borderColor = e.target.value; renderWorkspace(); });
+      document.getElementById('panelBorderColorInput').addEventListener('change', pushHistory);
+
+      document.getElementById('stripGutterInput').addEventListener('input', (e) => {
+        state.gutter = Number(e.target.value);
+        document.getElementById('stripGutterVal').textContent = `${state.gutter}px`;
+        renderWorkspace();
+      });
+      document.getElementById('stripGutterInput').addEventListener('change', pushHistory);
+
+      document.getElementById('barQuickCloneNextBtn').addEventListener('click', () => {
+        const nextIdx = (state.activePanelIndex + 1) % 4;
+        executePanelTransfer(state.activePanelIndex, nextIdx, 'entire');
+      });
+
+      document.getElementById('executePanelTransferBtn').addEventListener('click', () => {
+        const srcIdx = Number(document.getElementById('dupSourcePanelSelect').value);
+        const targetSpec = document.getElementById('dupTargetPanelSelect').value;
+        const mode = document.getElementById('dupTransferModeSelect').value;
+        executePanelTransfer(srcIdx, targetSpec, mode);
+      });
+
+      document.getElementById('swapPanelsBtn').addEventListener('click', () => {
+        const srcIdx = Number(document.getElementById('dupSourcePanelSelect').value);
+        const targetSpec = document.getElementById('dupTargetPanelSelect').value;
+        if (targetSpec === 'all') {
+          showToast('Select a single target panel (P1–P4) to swap');
+          return;
+        }
+        swapTwoPanels(srcIdx, Number(targetSpec));
+      });
+
+      document.getElementById('duplicatePanelContentBtn').addEventListener('click', () => {
+        const nextIdx = (state.activePanelIndex + 1) % 4;
+        executePanelTransfer(state.activePanelIndex, nextIdx, 'entire');
+      });
+
+      document.getElementById('clearPanelBtn').addEventListener('click', () => {
+        const panel = state.panels[state.activePanelIndex];
+        panel.backgroundSrc = null; panel.backgroundName = ''; panel.components = [];
+        state.selectedComponentId = null;
+        pushHistory(); renderWorkspace(); syncInspectorUI();
+        showToast(`Cleared Panel ${state.activePanelIndex + 1}`);
+      });
+
+      document.getElementById('deselectCompBtn').addEventListener('click', () => {
+        state.selectedComponentId = null;
+        renderWorkspace(); syncInspectorUI();
+      });
+
+      document.getElementById('toggleAspectLockBtn').addEventListener('click', () => {
+        state.lockAspectRatio = !state.lockAspectRatio;
+        syncInspectorUI();
+        showToast(state.lockAspectRatio ? 'Equal Ratio Scale: Locked' : 'Equal Ratio Scale: Free');
+      });
+
+      const bindCompNumber = (inputId, prop, min = -2000) => {
+        const el = document.getElementById(inputId);
+        el.addEventListener('input', () => {
+          const comp = getSelectedComponent();
+          if (!comp) return;
+          const val = Math.max(min, Number(el.value) || 0);
+          if (state.lockAspectRatio && prop === 'width' && comp.width > 0) {
+            const ratio = comp.height / comp.width;
+            comp.width = val;
+            comp.height = Math.max(20, Math.round(val * ratio));
+            document.getElementById('compHInput').value = comp.height;
+          } else if (state.lockAspectRatio && prop === 'height' && comp.height > 0) {
+            const ratio = comp.width / comp.height;
+            comp.height = val;
+            comp.width = Math.max(20, Math.round(val * ratio));
+            document.getElementById('compWInput').value = comp.width;
+          } else {
+            comp[prop] = val;
+          }
+          renderWorkspace();
+        });
+        el.addEventListener('change', pushHistory);
+      };
+      bindCompNumber('compXInput', 'x');
+      bindCompNumber('compYInput', 'y');
+      bindCompNumber('compWInput', 'width', 20);
+      bindCompNumber('compHInput', 'height', 20);
+
+      document.getElementById('compRotInput').addEventListener('input', (e) => {
+        const comp = getSelectedComponent();
+        if (comp) { comp.rotation = Number(e.target.value); document.getElementById('compRotVal').textContent = `${comp.rotation}°`; renderWorkspace(); }
+      });
+      document.getElementById('compRotInput').addEventListener('change', pushHistory);
+
+      document.getElementById('compOpacityInput').addEventListener('input', (e) => {
+        const comp = getSelectedComponent();
+        if (comp) { comp.opacity = Number(e.target.value) / 100; document.getElementById('compOpacityVal').textContent = `${e.target.value}%`; renderWorkspace(); }
+      });
+      document.getElementById('compOpacityInput').addEventListener('change', pushHistory);
+
+      const reorderLayer = (mode) => {
+        const panel = state.panels[state.activePanelIndex];
+        const idx = panel.components.findIndex(c => c.id === state.selectedComponentId);
+        if (idx === -1) return;
+        const [item] = panel.components.splice(idx, 1);
+        if (mode === 'front') panel.components.push(item);
+        else if (mode === 'back') panel.components.unshift(item);
+        else if (mode === 'forward') panel.components.splice(Math.min(panel.components.length, idx + 1), 0, item);
+        else if (mode === 'backward') panel.components.splice(Math.max(0, idx - 1), 0, item);
+        pushHistory(); renderWorkspace();
+      };
+      document.getElementById('layerFrontBtn').addEventListener('click', () => reorderLayer('front'));
+      document.getElementById('layerBackBtn').addEventListener('click', () => reorderLayer('back'));
+      document.getElementById('layerForwardBtn').addEventListener('click', () => reorderLayer('forward'));
+      document.getElementById('layerBackwardBtn').addEventListener('click', () => reorderLayer('backward'));
+
+      document.getElementById('flipHorizBtn').addEventListener('click', () => {
+        const comp = getSelectedComponent();
+        if (comp) { comp.flipX = !comp.flipX; pushHistory(); renderWorkspace(); }
+      });
+
+      document.getElementById('duplicateCompBtn').addEventListener('click', () => {
+        const comp = getSelectedComponent();
+        if (!comp) return;
+        const copy = JSON.parse(JSON.stringify(comp));
+        copy.id = 'comp-' + Date.now();
+        copy.x += 24; copy.y += 24;
+        state.panels[state.activePanelIndex].components.push(copy);
+        state.selectedComponentId = copy.id;
+        pushHistory(); renderWorkspace(); syncInspectorUI();
+      });
+
+      document.getElementById('deleteCompBtn').addEventListener('click', () => {
+        const panel = state.panels[state.activePanelIndex];
+        panel.components = panel.components.filter(c => c.id !== state.selectedComponentId);
+        state.selectedComponentId = null;
+        pushHistory(); renderWorkspace(); syncInspectorUI();
+      });
+
+      document.getElementById('compTextInput').addEventListener('input', (e) => {
+        const comp = getSelectedComponent();
+        if (comp) { comp.text = e.target.value; renderWorkspace(); }
+      });
+      document.getElementById('compTextInput').addEventListener('change', pushHistory);
+
+      document.getElementById('compFontFamilySelect').addEventListener('change', (e) => {
+        const comp = getSelectedComponent();
+        if (comp) { comp.fontFamily = e.target.value; pushHistory(); renderWorkspace(); }
+      });
+
+      document.getElementById('compFontSizeInput').addEventListener('input', (e) => {
+        const comp = getSelectedComponent();
+        if (comp) { comp.fontSize = Math.max(10, Math.min(72, Number(e.target.value) || 18)); renderWorkspace(); }
+      });
+      document.getElementById('compFontSizeInput').addEventListener('change', pushHistory);
+
+      document.querySelectorAll('.align-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const comp = getSelectedComponent();
+          if (comp) { comp.textAlign = btn.dataset.align; pushHistory(); renderWorkspace(); syncInspectorUI(); }
+        });
+      });
+
+      document.getElementById('compTailDirSelect').addEventListener('change', (e) => {
+        const comp = getSelectedComponent();
+        if (comp) { comp.tailDir = e.target.value; pushHistory(); renderWorkspace(); }
+      });
+
+      ['compTextColorInput', 'compFillColorInput', 'compStrokeColorInput'].forEach(id => {
+        const prop = id === 'compTextColorInput' ? 'textColor' : id === 'compFillColorInput' ? 'fillColor' : 'strokeColor';
+        document.getElementById(id).addEventListener('input', (e) => {
+          const comp = getSelectedComponent();
+          if (comp) { comp[prop] = e.target.value; renderWorkspace(); }
+        });
+        document.getElementById(id).addEventListener('change', pushHistory);
+      });
+
+      document.getElementById('closeInlineTextBtn').addEventListener('click', closeInlineTextModal);
+      document.getElementById('cancelInlineTextBtn').addEventListener('click', closeInlineTextModal);
+      document.getElementById('saveInlineTextBtn').addEventListener('click', () => {
+        const comp = getSelectedComponent();
+        if (comp) { comp.text = document.getElementById('inlineTextarea').value; pushHistory(); renderWorkspace(); syncInspectorUI(); }
+        closeInlineTextModal();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const tag = document.activeElement.tagName;
+        const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !isTyping) {
+          e.preventDefault(); e.shiftKey ? redo() : undo(); return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y' && !isTyping) {
+          e.preventDefault(); redo(); return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+          e.preventDefault(); saveProjectToBrowser(); return;
+        }
+        if (isTyping) return;
+
+        const comp = getSelectedComponent();
+        if (!comp) return;
+
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          e.preventDefault();
+          const panel = state.panels[state.activePanelIndex];
+          panel.components = panel.components.filter(c => c.id !== comp.id);
+          state.selectedComponentId = null;
+          pushHistory(); renderWorkspace(); syncInspectorUI();
+        } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          e.preventDefault();
+          const step = e.shiftKey ? 10 : 2;
+          if (e.key === 'ArrowUp') comp.y -= step;
+          if (e.key === 'ArrowDown') comp.y += step;
+          if (e.key === 'ArrowLeft') comp.x -= step;
+          if (e.key === 'ArrowRight') comp.x += step;
+          renderWorkspace(); syncInspectorUI();
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      bindEvents();
+      syncResponsiveVisibility();
+      renderLibrary();
+      if (!loadProjectFromBrowser(true)) buildDemoComic();
+      fitCanvasZoomToViewport();
+      renderWorkspace();
+      syncInspectorUI();
+    });
+  </script>
+</body>
+</html>
