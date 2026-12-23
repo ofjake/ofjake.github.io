@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Market Momentum Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+    }
+
+    .card-hover {
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card-hover:hover {
+      transform: translateY(-2px);
+      border-color: #475569;
+      box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Average mobile breakpoint: 480px–640px (covers typical phones ~390px–430px wide) */
+    @media (min-width: 481px) {
+      #nasdaqCards,
+      #spCards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0f172a] text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+
+    <!-- Top Header -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 mb-6 border-b border-slate-700/80">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Market Momentum Dashboard</h1>
+            <span id="sourceBadge" class="inline-flex px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+              Fallback Data
+            </span>
+          </div>
+          <p id="lastUpdated" class="text-xs sm:text-sm text-slate-400 mt-0.5">Loading latest market snapshot...</p>
+        </div>
+      </div>
+
+      <!-- Header Controls -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          id="simulateBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1e293b] hover:bg-slate-700/80 border border-[#334155] text-sm font-semibold text-slate-100 transition-colors cursor-pointer"
+        >
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Simulate Rebalance
+        </button>
+
+        <button
+          id="configBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-sm font-semibold text-white shadow-lg shadow-sky-600/20 transition-colors cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+          </svg>
+          JSON / picker.js Config
+        </button>
+      </div>
+    </header>
+
+    <!-- 3-Column Dashboard Grid: Nasdaq-100, S&P 500, and Price Totals -->
+    <main class="grid grid-cols-1 xl:grid-cols-3 gap-6 items-stretch">
+
+      <!-- Column 1: Nasdaq-100 (Top 2 • 6-Month Momentum) -->
+      <section class="bg-[#1e293b]/70 border border-[#334155] rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4 min-h-[56px]">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-lg font-bold text-white">Nasdaq-100 Top 2</h2>
+              <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                6-Month
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">
+              Top 2 Nasdaq-100 performers ranked by trailing 6-month return
+            </p>
+          </div>
+          <span class="inline-flex self-start items-center px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-[#0f172a]/80 text-slate-300 border border-[#334155] shrink-0">
+            Bi-Weekly Rotation
+          </span>
+        </div>
+
+        <!-- Bi-Weekly Rotation Alert Banner -->
+        <div id="actionBanner" class="mb-4 rounded-xl border border-sky-500/30 bg-sky-950/40 px-3.5 py-2.5 flex items-center gap-2.5">
+          <span class="flex h-2 w-2 relative shrink-0">
+            <span id="statusPing" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
+            <span id="statusDot" class="relative inline-flex rounded-full h-2 w-2 bg-sky-500"></span>
+          </span>
+          <p id="actionText" class="text-xs font-medium text-sky-100">Action: Hold current Nasdaq-100 positions.</p>
+        </div>
+
+        <!-- Nasdaq-100 Stock Cards: 1 column on average mobile, 2 columns above 480px/sm -->
+        <div id="nasdaqCards" class="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </section>
+
+      <!-- Column 2: S&P 500 (Top 2 • 1-Year / YTD Return) -->
+      <section class="bg-[#1e293b]/70 border border-[#334155] rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4 min-h-[56px]">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-lg font-bold text-white">S&amp;P 500 Top 2</h2>
+              <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30">
+                1-Year / YTD
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">
+              Top 2 S&amp;P 500 performers ranked by 1-year or YTD return
+            </p>
+          </div>
+
+          <!-- 1-Year / YTD Toggle -->
+          <div class="inline-flex self-start p-1 rounded-xl bg-[#0f172a] border border-[#334155] shrink-0" role="group" aria-label="S&P 500 return period">
+            <button
+              id="btn1Y"
+              type="button"
+              class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors bg-purple-600 text-white cursor-pointer"
+            >
+              1-Year Return
+            </button>
+            <button
+              id="btnYTD"
+              type="button"
+              class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors text-slate-400 hover:text-slate-200 cursor-pointer"
+            >
+              YTD Return
+            </button>
+          </div>
+        </div>
+
+        <!-- Subtle S&P 500 Snapshot Note (matches height alignment with Nasdaq-100 alert banner) -->
+        <div class="mb-4 rounded-xl border border-purple-500/25 bg-purple-950/30 px-3.5 py-2.5 flex items-center gap-2.5">
+          <span class="inline-flex rounded-full h-2 w-2 bg-purple-400 shrink-0"></span>
+          <p id="spSummaryNote" class="text-xs font-medium text-purple-100">Showing trailing 1-year top 2 performers (MRNA &amp; SNDK).</p>
+        </div>
+
+        <!-- S&P 500 Stock Cards: 1 column on average mobile, 2 columns above 480px/sm -->
+        <div id="spCards" class="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </section>
+
+      <!-- Column 3: Price Totals (Live Basket Summary) -->
+      <section class="bg-[#1e293b]/70 border border-[#334155] rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4 min-h-[56px]">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-lg font-bold text-white">Price Totals</h2>
+              <span id="shareBadge" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                1 Share Each
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">
+              Live basket cost to buy both picks per index or all 4 combined
+            </p>
+          </div>
+
+          <!-- Share Quantity Multiplier -->
+          <div class="inline-flex self-start p-1 rounded-xl bg-[#0f172a] border border-[#334155] shrink-0" role="group" aria-label="Share quantity multiplier">
+            <button type="button" data-qty="1" class="qty-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors bg-emerald-600 text-white cursor-pointer">1x</button>
+            <button type="button" data-qty="2" class="qty-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors text-slate-400 hover:text-slate-200 cursor-pointer">2x</button>
+            <button type="button" data-qty="5" class="qty-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors text-slate-400 hover:text-slate-200 cursor-pointer">5x</button>
+            <button type="button" data-qty="10" class="qty-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors text-slate-400 hover:text-slate-200 cursor-pointer">10x</button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-4 flex-1 justify-between">
+          <!-- Two Side-by-Side Index Totals -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="card-hover bg-[#1e293b] border border-[#334155] rounded-xl p-4 flex flex-col justify-between">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Nasdaq-100 (Both)</span>
+                <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+              </div>
+              <div id="ndxTotalPrice" class="text-2xl font-extrabold text-white tracking-tight">$0.00</div>
+              <div id="ndxTickersSummary" class="text-[11px] text-slate-400 mt-1 truncate">NVDA + APP</div>
+            </div>
+
+            <div class="card-hover bg-[#1e293b] border border-[#334155] rounded-xl p-4 flex flex-col justify-between">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">S&amp;P 500 (Both)</span>
+                <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+              </div>
+              <div id="spTotalPrice" class="text-2xl font-extrabold text-white tracking-tight">$0.00</div>
+              <div id="spTickersSummary" class="text-[11px] text-slate-400 mt-1 truncate">MRNA + SNDK</div>
+            </div>
+          </div>
+
+          <!-- Hero Combined Total Card -->
+          <div class="card-hover bg-gradient-to-br from-[#1e293b] via-[#1e293b] to-emerald-950/40 border border-emerald-500/35 rounded-xl p-5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-300">All 4 Stocks Combined</span>
+              <span id="totalSharesCount" class="text-[11px] font-medium text-slate-400">4 total shares</span>
+            </div>
+            <div id="combinedTotalPrice" class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight mt-2">$0.00</div>
+            <div class="flex items-center justify-between pt-3 mt-3 border-t border-[#334155] text-xs">
+              <span class="text-slate-400">Avg. Price / Share</span>
+              <span id="avgPricePerShare" class="font-semibold text-slate-100">$0.00</span>
+            </div>
+          </div>
+
+          <!-- Basket Cost Weight Split Progress Bar -->
+          <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
+            <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+              <span>Basket Cost Weight</span>
+              <span id="splitSummaryText" class="text-slate-200 normal-case">50% NDX / 50% S&amp;P</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-[#0f172a] overflow-hidden flex">
+              <div id="ndxWeightBar" class="h-full bg-sky-500 transition-all duration-300" style="width: 50%"></div>
+              <div id="spWeightBar" class="h-full bg-purple-500 transition-all duration-300" style="width: 50%"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mt-2">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+                Nasdaq-100 (<span id="ndxWeightPct">50.0%</span>)
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                S&amp;P 500 (<span id="spWeightPct">50.0%</span>)
+                <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer Note -->
+    <footer class="mt-8 text-center text-xs text-slate-500">
+      Automatically checks <code class="text-slate-400">./picks.json</code> when hosted. Falls back cleanly to pre-loaded snapshot data when unavailable.
+    </footer>
+  </div>
+
+  <!-- Config Modal: JSON State & picker.js -->
+  <div id="configModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0f172a]/85 backdrop-blur-sm p-4">
+    <div class="w-full max-w-3xl bg-[#1e293b] border border-[#334155] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-[#334155]">
+        <div>
+          <h3 class="text-base font-bold text-white">Combined Configuration</h3>
+          <p class="text-xs text-slate-400">Top 2 Nasdaq-100 &amp; Top 2 S&amp;P 500 schema (including 2-year ago prices) and Node.js script</p>
+        </div>
+        <button id="closeModalBtn" type="button" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700/60 transition-colors cursor-pointer" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Tabs -->
+      <div class="flex items-center justify-between px-5 pt-3 border-b border-[#334155] bg-[#0f172a]/50">
+        <div class="flex gap-2">
+          <button id="tabJson" type="button" class="px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-sky-500 text-sky-400 cursor-pointer">
+            picks.json
+          </button>
+          <button id="tabScript" type="button" class="px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer">
+            picker.js
+          </button>
+        </div>
+        <button id="copyBtn" type="button" class="mb-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700/80 hover:bg-slate-600 text-xs font-semibold text-slate-100 transition-colors cursor-pointer">
+          <span id="copyLabel">Copy Code</span>
+        </button>
+      </div>
+
+      <!-- Code Area -->
+      <div class="p-5 overflow-auto bg-[#0f172a] flex-1">
+        <pre id="codePreview" class="text-xs leading-relaxed text-slate-300 font-mono whitespace-pre"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Default fallback data (used if ./picks.json is unavailable)
+    // Strictly Top 2 for BOTH Nasdaq-100 and S&P 500, including price2Y
+    const fallbackData = {
+      updated: "2026-12-23T20:00:00.000Z",
+      action: "Action: Hold current Nasdaq-100 positions.",
+      picks: [
+        { ticker: "NVDA", name: "NVIDIA Corp.", sector: "Semiconductors", price: 148.50, price2Y: 48.85, pctReturn: 64.20 },
+        { ticker: "APP", name: "AppLovin Corp.", sector: "Software", price: 324.10, price2Y: 39.20, pctReturn: 58.75 }
+      ],
+      sp500: {
+        oneYear: [
+          { ticker: "MRNA", name: "Moderna, Inc.", sector: "Health Care", price: 298.40, price2Y: 41.75, pctReturn: 614.36 },
+          { ticker: "SNDK", name: "SanDisk Corporation", sector: "Information Technology", price: 142.85, price2Y: 49.80, pctReturn: 186.55 }
+        ],
+        ytd: [
+          { ticker: "MRNA", name: "Moderna, Inc.", sector: "Health Care", price: 298.40, price2Y: 41.75, pctReturn: 745.41 },
+          { ticker: "SNDK", name: "SanDisk Corporation", sector: "Information Technology", price: 142.85, price2Y: 49.80, pctReturn: 190.98 }
+        ]
+      }
+    };
+
+    const pickerScriptSnippet = `import fs from 'fs';
+import yahooFinance from 'yahoo-finance2';
+
+const STATE_FILE = './picks.json';
+
+async function fetchMetrics(ticker, monthsBack) {
+  const twoYearsAgo = new Date();
+  twoYearsAgo.setFullYear(twoYearsAgo.getFullYear() - 2);
+
+  const periodStart = new Date();
+  periodStart.setMonth(periodStart.getMonth() - monthsBack);
+
+  try {
+    const result = await yahooFinance.chart(ticker, { period1: twoYearsAgo, interval: '1d' });
+    const quotes = result.quotes.filter(q => q.close !== null);
+    if (quotes.length < 2) return null;
+
+    const price2Y = quotes[0].close;
+    const periodQuote = quotes.find(q => new Date(q.date) >= periodStart) || quotes[0];
+    const last = quotes[quotes.length - 1].close;
+
+    return {
+      ticker,
+      price: Number(last.toFixed(2)),
+      price2Y: Number(price2Y.toFixed(2)),
+      pctReturn: Number((((last - periodQuote.close) / periodQuote.close) * 100).toFixed(2))
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function run(nasdaqTickers, sp500Tickers) {
+  // 1. Nasdaq-100 Top 2 (6-Month Return)
+  const ndxResults = (await Promise.all(nasdaqTickers.map(t => fetchMetrics(t, 6)))).filter(Boolean);
+  ndxResults.sort((a, b) => b.pctReturn - a.pctReturn);
+  const topTwoNDX = ndxResults.slice(0, 2);
+
+  // 2. S&P 500 Top 2 (1-Year Return)
+  const spResults = (await Promise.all(sp500Tickers.map(t => fetchMetrics(t, 12)))).filter(Boolean);
+  spResults.sort((a, b) => b.pctReturn - a.pctReturn);
+  const topTwoSP = spResults.slice(0, 2);
+
+  // 3. Detect Nasdaq-100 bi-weekly rotation
+  const prev = fs.existsSync(STATE_FILE)
+    ? JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')).picks || []
+    : [];
+  const prevTickers = prev.map(p => p.ticker);
+  const newTickers = topTwoNDX.map(p => p.ticker);
+  const dropped = prevTickers.filter(t => !newTickers.includes(t));
+  const added = newTickers.filter(t => !prevTickers.includes(t));
+
+  const action = (dropped.length || added.length)
+    ? \`Action: Replace \${dropped.join(', ') || 'None'} with \${added.join(', ')}\`
+    : 'Action: Hold current Nasdaq-100 positions.';
+
+  const payload = {
+    updated: new Date().toISOString(),
+    action,
+    picks: topTwoNDX,
+    sp500: {
+      oneYear: topTwoSP,
+      ytd: topTwoSP
+    }
+  };
+
+  fs.writeFileSync(STATE_FILE, JSON.stringify(payload, null, 2));
+  console.log(action);
+}`;
+
+    // App state
+    let currentData = structuredClone(fallbackData);
+    let spMode = 'oneYear';
+    let shareQty = 1;
+    let simulated = false;
+    let activeTab = 'json';
+
+    // Currency formatter
+    function formatCurrency(val) {
+      return Number(val || 0).toLocaleString('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    // Format ISO timestamp cleanly
+    function formatDate(iso) {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return 'Snapshot loaded';
+      return d.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    // Shared card markup helper so Nasdaq-100 and S&P 500 cards are structurally identical
+    function buildStockCard(stock, index, accent) {
+      const isPositive = Number(stock.pctReturn) >= 0;
+      const badgeClasses = accent === 'purple'
+        ? 'bg-purple-500/15 text-purple-300 border-purple-500/30'
+        : 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+      const returnLabel = accent === 'purple'
+        ? (spMode === 'ytd' ? 'YTD Return' : '1Y Return')
+        : '6M Return';
+      const defaultSector = accent === 'purple' ? 'S&P 500' : 'Nasdaq-100';
+      const price2YText = stock.price2Y !== undefined && stock.price2Y !== null
+        ? `$${Number(stock.price2Y).toFixed(2)}`
+        : 'N/A';
+
+      return `
+        <div class="card-hover bg-[#1e293b] border border-[#334155] rounded-xl p-5 flex flex-col justify-between h-full">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Rank #${index + 1}</span>
+              <span class="px-2 py-0.5 text-[11px] font-medium rounded-full border ${badgeClasses} truncate max-w-[130px]">${stock.sector || defaultSector}</span>
+            </div>
+            <div class="text-3xl font-extrabold text-white tracking-tight">${stock.ticker}</div>
+            <div class="text-sm text-slate-400 mt-0.5 truncate">${stock.name || ''}</div>
+          </div>
+
+          <div class="pt-4 mt-5 border-t border-[#334155]">
+            <div class="flex items-end justify-between gap-2">
+              <div>
+                <div class="text-[11px] uppercase tracking-wider text-slate-400">Current Price</div>
+                <div class="text-base font-semibold text-slate-100 mt-0.5">$${Number(stock.price || 0).toFixed(2)}</div>
+              </div>
+              <div class="text-right">
+                <div class="text-[11px] uppercase tracking-wider text-slate-400">${returnLabel}</div>
+                <div class="text-xl font-bold mt-0.5 ${isPositive ? 'text-emerald-400' : 'text-red-400'}">
+                  ${isPositive ? '+' : ''}${Number(stock.pctReturn || 0).toFixed(2)}%
+                </div>
+              </div>
+            </div>
+            <!-- Subtle secondary 2Y Ago price row -->
+            <div class="mt-2.5 pt-2 border-t border-slate-700/50 text-xs text-slate-500">
+              2Y Ago: <span class="font-medium text-slate-400">${price2YText}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Strictly render Top 2 Nasdaq-100 stocks
+    function renderNasdaq(list) {
+      const container = document.getElementById('nasdaqCards');
+      if (!container) return;
+      container.innerHTML = (list || []).slice(0, 2).map((stock, i) => buildStockCard(stock, i, 'sky')).join('');
+    }
+
+    // Strictly render Top 2 S&P 500 stocks
+    function renderSP500(list) {
+      const container = document.getElementById('spCards');
+      if (!container) return;
+      container.innerHTML = (list || []).slice(0, 2).map((stock, i) => buildStockCard(stock, i, 'purple')).join('');
+    }
+
+    // Calculate and render the Price Totals column
+    function renderTotals() {
+      const ndxList = (currentData.picks || []).slice(0, 2);
+      const spList = (spMode === 'ytd' ? currentData.sp500?.ytd : currentData.sp500?.oneYear) || [];
+      const topSpList = spList.slice(0, 2);
+
+      const ndxUnitSum = ndxList.reduce((acc, s) => acc + Number(s.price || 0), 0);
+      const spUnitSum = topSpList.reduce((acc, s) => acc + Number(s.price || 0), 0);
+      const ndxTotal = ndxUnitSum * shareQty;
+      const spTotal = spUnitSum * shareQty;
+      const combined = ndxTotal + spTotal;
+
+      const stockCount = ndxList.length + topSpList.length;
+      const avgPerShare = stockCount > 0 ? (ndxUnitSum + spUnitSum) / stockCount : 0;
+      const ndxPct = combined > 0 ? (ndxTotal / combined) * 100 : 0;
+      const spPct = combined > 0 ? 100 - ndxPct : 0;
+
+      document.getElementById('shareBadge').textContent = shareQty === 1 ? '1 Share Each' : `${shareQty} Shares Each`;
+      document.getElementById('totalSharesCount').textContent = `${stockCount * shareQty} total shares`;
+      document.getElementById('ndxTotalPrice').textContent = formatCurrency(ndxTotal);
+      document.getElementById('spTotalPrice').textContent = formatCurrency(spTotal);
+      document.getElementById('combinedTotalPrice').textContent = formatCurrency(combined);
+      document.getElementById('avgPricePerShare').textContent = formatCurrency(avgPerShare);
+
+      document.getElementById('ndxTickersSummary').textContent = ndxList.map(s => s.ticker).join(' + ') || '—';
+      document.getElementById('spTickersSummary').textContent = topSpList.map(s => s.ticker).join(' + ') || '—';
+
+      document.getElementById('ndxWeightBar').style.width = `${ndxPct.toFixed(1)}%`;
+      document.getElementById('spWeightBar').style.width = `${spPct.toFixed(1)}%`;
+      document.getElementById('ndxWeightPct').textContent = `${ndxPct.toFixed(1)}%`;
+      document.getElementById('spWeightPct').textContent = `${spPct.toFixed(1)}%`;
+      document.getElementById('splitSummaryText').textContent = `${ndxPct.toFixed(0)}% NDX / ${spPct.toFixed(0)}% S&P`;
+    }
+
+    // Update share quantity multiplier
+    function setShareQty(qty) {
+      shareQty = qty;
+      document.querySelectorAll('.qty-btn').forEach((btn) => {
+        const isActive = Number(btn.dataset.qty) === qty;
+        btn.className = isActive
+          ? 'qty-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors bg-emerald-600 text-white cursor-pointer'
+          : 'qty-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors text-slate-400 hover:text-slate-200 cursor-pointer';
+      });
+      renderTotals();
+    }
+
+    // Render full dashboard
+    function renderAll() {
+      document.getElementById('lastUpdated').textContent = `Last updated: ${formatDate(currentData.updated)} • Top 2 Nasdaq-100 & Top 2 S&P 500`;
+      document.getElementById('actionText').textContent = currentData.action || 'Action: Hold current Nasdaq-100 positions.';
+
+      renderNasdaq(currentData.picks);
+      const spList = spMode === 'ytd' ? currentData.sp500?.ytd : currentData.sp500?.oneYear;
+      renderSP500(spList);
+      renderTotals();
+      updateModalCode();
+    }
+
+    // Update modal code view with strictly Top 2 data for both indexes (including price2Y)
+    function updateModalCode() {
+      const preview = document.getElementById('codePreview');
+      if (!preview) return;
+
+      if (activeTab === 'json') {
+        const sanitized = {
+          updated: currentData.updated,
+          action: currentData.action,
+          picks: (currentData.picks || []).slice(0, 2),
+          sp500: {
+            oneYear: (currentData.sp500?.oneYear || []).slice(0, 2),
+            ytd: (currentData.sp500?.ytd || []).slice(0, 2)
+          }
+        };
+        preview.textContent = JSON.stringify(sanitized, null, 2);
+      } else {
+        preview.textContent = pickerScriptSnippet;
+      }
+    }
+
+    // Toggle 1-Year vs YTD
+    function setSPMode(mode) {
+      spMode = mode;
+      const btn1Y = document.getElementById('btn1Y');
+      const btnYTD = document.getElementById('btnYTD');
+      const note = document.getElementById('spSummaryNote');
+
+      if (mode === 'oneYear') {
+        btn1Y.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors bg-purple-600 text-white cursor-pointer';
+        btnYTD.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors text-slate-400 hover:text-slate-200 cursor-pointer';
+        note.textContent = 'Showing trailing 1-year top 2 performers (MRNA & SNDK).';
+      } else {
+        btnYTD.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors bg-purple-600 text-white cursor-pointer';
+        btn1Y.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors text-slate-400 hover:text-slate-200 cursor-pointer';
+        note.textContent = 'Showing year-to-date top 2 performers (MRNA & SNDK).';
+      }
+
+      const spList = spMode === 'ytd' ? currentData.sp500?.ytd : currentData.sp500?.oneYear;
+      renderSP500(spList);
+      renderTotals();
+    }
+
+    // Simulate Nasdaq-100 rotation
+    function toggleSimulate() {
+      simulated = !simulated;
+      const banner = document.getElementById('actionBanner');
+      const ping = document.getElementById('statusPing');
+      const dot = document.getElementById('statusDot');
+      const btn = document.getElementById('simulateBtn');
+
+      if (simulated) {
+        currentData.picks = [
+          { ticker: "NVDA", name: "NVIDIA Corp.", sector: "Semiconductors", price: 148.50, price2Y: 48.85, pctReturn: 64.20 },
+          { ticker: "PLTR", name: "Palantir Technologies", sector: "Software", price: 82.35, price2Y: 17.40, pctReturn: 61.90 }
+        ];
+        currentData.action = "Action: Replace APP with PLTR (dropped out of Nasdaq-100 Top 2).";
+        banner.className = "mb-4 rounded-xl border border-amber-500/40 bg-amber-950/40 px-3.5 py-2.5 flex items-center gap-2.5";
+        ping.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75";
+        dot.className = "relative inline-flex rounded-full h-2 w-2 bg-amber-500";
+        btn.classList.add('border-amber-500/60', 'text-amber-200');
+      } else {
+        currentData.picks = structuredClone(fallbackData.picks);
+        currentData.action = fallbackData.action;
+        banner.className = "mb-4 rounded-xl border border-sky-500/30 bg-sky-950/40 px-3.5 py-2.5 flex items-center gap-2.5";
+        ping.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75";
+        dot.className = "relative inline-flex rounded-full h-2 w-2 bg-sky-500";
+        btn.classList.remove('border-amber-500/60', 'text-amber-200');
+      }
+
+      renderAll();
+    }
+
+    // Attempt live fetch of ./picks.json, falling back cleanly
+    async function loadDashboardData() {
+      try {
+        const res = await fetch(`./picks.json?t=${Date.now()}`);
+        if (!res.ok) throw new Error('picks.json not found');
+        const json = await res.json();
+
+        currentData = {
+          updated: json.updated || fallbackData.updated,
+          action: json.action || fallbackData.action,
+          picks: (json.picks || fallbackData.picks).slice(0, 2),
+          sp500: {
+            oneYear: (json.sp500?.oneYear || fallbackData.sp500.oneYear).slice(0, 2),
+            ytd: (json.sp500?.ytd || fallbackData.sp500.ytd).slice(0, 2)
+          }
+        };
+
+        const badge = document.getElementById('sourceBadge');
+        badge.textContent = 'Live picks.json';
+        badge.className = 'inline-flex px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+      } catch {
+        currentData = structuredClone(fallbackData);
+      }
+
+      renderAll();
+    }
+
+    // Copy helper using document.execCommand('copy') for iframe compatibility
+    function copyPreviewCode() {
+      const text = document.getElementById('codePreview').textContent;
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        document.getElementById('copyLabel').textContent = 'Copied!';
+        setTimeout(() => {
+          document.getElementById('copyLabel').textContent = 'Copy Code';
+        }, 1500);
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    // Event bindings
+    document.getElementById('btn1Y').addEventListener('click', () => setSPMode('oneYear'));
+    document.getElementById('btnYTD').addEventListener('click', () => setSPMode('ytd'));
+    document.getElementById('simulateBtn').addEventListener('click', toggleSimulate);
+    document.querySelectorAll('.qty-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setShareQty(Number(btn.dataset.qty)));
+    });
+
+    const modal = document.getElementById('configModal');
+    document.getElementById('configBtn').addEventListener('click', () => {
+      updateModalCode();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    });
+    document.getElementById('closeModalBtn').addEventListener('click', () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    });
+
+    document.getElementById('tabJson').addEventListener('click', () => {
+      activeTab = 'json';
+      document.getElementById('tabJson').className = 'px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-sky-500 text-sky-400 cursor-pointer';
+      document.getElementById('tabScript').className = 'px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer';
+      updateModalCode();
+    });
+
+    document.getElementById('tabScript').addEventListener('click', () => {
+      activeTab = 'script';
+      document.getElementById('tabScript').className = 'px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-sky-500 text-sky-400 cursor-pointer';
+      document.getElementById('tabJson').className = 'px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer';
+      updateModalCode();
+    });
+
+    document.getElementById('copyBtn').addEventListener('click', copyPreviewCode);
+
+    // Initialize dashboard
+    loadDashboardData();
+  </script>
+</body>
+</html>
