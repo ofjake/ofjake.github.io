@@ -3,18 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Market Momentum Dashboard</title>
+  <title>FORAGER</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            sans: ['IBM Plex Sans Condensed', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['IBM Plex Mono', 'ui-monospace', 'monospace'],
           },
         },
       },
@@ -45,12 +46,13 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body class="min-h-screen bg-[#0f172a] text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-200">
   <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
 
     <!-- Top Header -->
-    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 mb-6 border-b border-slate-700/80">
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 mb-6">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
           <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -59,17 +61,17 @@
         </div>
         <div>
           <div class="flex flex-wrap items-center gap-2.5">
-            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Market Momentum Dashboard</h1>
-            <span id="sourceBadge" class="inline-flex px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-              Fallback Data
-            </span>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">FORAGER</h1>
           </div>
-          <p id="lastUpdated" class="text-xs sm:text-sm text-slate-400 mt-0.5">Loading latest market snapshot...</p>
+          <p id="lastUpdated" class="text-xs sm:text-sm text-slate-400 mt-0.5" hidden>Loading latest market snapshot...</p>
         </div>
       </div>
 
       <!-- Header Controls -->
       <div class="flex flex-wrap items-center gap-2.5">
+        <span id="sourceBadge" class="inline-flex px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+          Fallback Data
+        </span>
         <button
           id="simulateBtn"
           type="button"
@@ -78,18 +80,7 @@
           <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
-          Simulate Rebalance
-        </button>
-
-        <button
-          id="configBtn"
-          type="button"
-          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-sm font-semibold text-white shadow-lg shadow-sky-600/20 transition-colors cursor-pointer"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-          </svg>
-          JSON / picker.js Config
+          Rebalance
         </button>
       </div>
     </header>
@@ -138,7 +129,7 @@
             <div class="flex items-center gap-2">
               <h2 class="text-lg font-bold text-white">S&amp;P 500 Top 2</h2>
               <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30">
-                1-Year / YTD
+                1-Yr / YTD
               </span>
             </div>
             <p class="text-xs text-slate-400 mt-1">
@@ -262,9 +253,8 @@
 
     </main>
 
-    <!-- Footer Note -->
     <footer class="mt-8 text-center text-xs text-slate-500">
-      Automatically checks <code class="text-slate-400">./picks.json</code> when hosted. Falls back cleanly to pre-loaded snapshot data when unavailable.
+      Last updated: Dec 23, 2026, 03:00 PM • Top 2 Nasdaq-100 &amp; Top 2 S&amp;P 500
     </footer>
   </div>
 
@@ -445,7 +435,7 @@ async function run(nasdaqTickers, sp500Tickers) {
         <div class="card-hover bg-[#1e293b] border border-[#334155] rounded-xl p-5 flex flex-col justify-between h-full">
           <div>
             <div class="flex items-center justify-between gap-2 mb-3">
-              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Rank #${index + 1}</span>
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">#${index + 1}</span>
               <span class="px-2 py-0.5 text-[11px] font-medium rounded-full border ${badgeClasses} truncate max-w-[130px]">${stock.sector || defaultSector}</span>
             </div>
             <div class="text-3xl font-extrabold text-white tracking-tight">${stock.ticker}</div>
@@ -675,11 +665,6 @@ async function run(nasdaqTickers, sp500Tickers) {
     });
 
     const modal = document.getElementById('configModal');
-    document.getElementById('configBtn').addEventListener('click', () => {
-      updateModalCode();
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    });
     document.getElementById('closeModalBtn').addEventListener('click', () => {
       modal.classList.add('hidden');
       modal.classList.remove('flex');
